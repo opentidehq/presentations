@@ -1853,87 +1853,73 @@ const MutationNight: Page = () => (
 // ─────────────────────────────────────────────────────────────────────────────
 // LAYER 4 — fuzzing
 // ─────────────────────────────────────────────────────────────────────────────
-// Blind input: the first character is not a query, so the parser stops there.
-const FuzzStream = () => (
+// Smart inputs: each query keeps a valid shape (plain text) so it gets deep into the
+// parser, and the fuzzer manipulates the outlined parts. Illustrative.
+type FSeg = string | { f: string; why: string };
+const FUZZ_Q: { lang: string; segs: FSeg[] }[] = [
+  { lang: 'kql', segs: ['DeviceProcessEvents | where ', { f: '((((((((((((((((((((((((', why: 'nesting depth' }, ' Pid > 0'] },
+  { lang: 'spl', segs: ['index=* | stats count by ', { f: '"%00%00%00"', why: 'null bytes' }, ' | eval x=', { f: '1/0', why: 'divide by zero' }] },
+  { lang: 'kql', segs: ['SecurityEvent | where Account == ', { f: '"\u0410dm\u0456n"', why: 'fake letters' }, ' ', { f: 'and and or', why: 'broken grammar' }] },
+  { lang: 'es|ql', segs: ['FROM logs | WHERE bytes > ', { f: '99999999999999999999999999999', why: 'number overflow' }] },
+  { lang: 'yaml', segs: ['rule: { name: ', { f: '[[[[[[[[[[[[', why: 'unclosed brackets' }, ', uuid: ', { f: '../../../etc/passwd', why: 'path traversal' }, ' }'] },
+  { lang: 'eql', segs: ['process where true ', { f: '[ until [ until [ until [ until', why: 'recursion' }] },
+];
+
+const FuzzQuery = () => (
   <div style={{ background: NV.bg, borderRadius: 16, border: `1px solid ${NV.line}`, overflow: 'hidden' }}>
     <div style={{ padding: '10px 20px', background: NV.head, borderBottom: `1px solid ${NV.line}`, display: 'flex', alignItems: 'center', gap: 10, fontFamily: MONO, fontSize: 16, color: NV.muted }}>
       <Icon name="terminal" size={18} color={NV.foam} />
-      <span>blind random input</span>
+      <span>a few of tonight's inputs</span>
+      <span style={{ marginLeft: 28, display: 'inline-flex', alignItems: 'center', gap: 8, color: NV.subtle }}>
+        <span style={{ width: 18, height: 12, border: `2px solid ${NV.foam}`, borderRadius: 3 }} />
+        the parts the fuzzer manipulates
+      </span>
       <span style={{ marginLeft: 'auto', color: NV.dim }}>illustrative</span>
     </div>
-    <div style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 28, fontFamily: MONO, fontSize: 32, fontVariantLigatures: 'none', whiteSpace: 'pre' }}>
-      <span {...fade(100)} style={{ ...fade(100).style, display: 'inline-flex', alignItems: 'center' }}>
-        <span style={{ color: C.red, border: `3px solid ${C.red}`, borderRadius: 8, padding: '0 8px' }}>{'¿'}</span>
-        <span style={{ color: NV.dim }}>{'x%0}{ ~ + <> ?'}</span>
-      </span>
-      <span {...fade(300)} style={{ ...fade(300).style, fontFamily: 'Inter, sans-serif', fontSize: 24, color: NV.subtle, whiteSpace: 'normal', lineHeight: 1.3 }}>
-        Rejected at the first character. The parser never looks further.
-      </span>
+    <div style={{ padding: '28px 26px 12px', display: 'flex', flexDirection: 'column', gap: 24, fontFamily: MONO, fontSize: 23, whiteSpace: 'pre', fontVariantLigatures: 'none' }}>
+      {FUZZ_Q.map((q, i) => (
+        <div key={i} {...fade(150 + i * 160)} style={{ ...fade(150 + i * 160).style, display: 'flex', alignItems: 'center' }}>
+          <span style={{ width: 92, flex: '0 0 auto', fontSize: 15, color: NV.dim }}>{q.lang}</span>
+          {q.segs.map((g, j) =>
+            typeof g === 'string' ? (
+              <span key={j} style={{ color: NV.ink }}>{g}</span>
+            ) : (
+              <span key={j} style={{ position: 'relative', color: NV.foam, fontWeight: 600, border: `2px solid ${NV.foam}`, borderRadius: 6, padding: '0 5px', margin: '0 2px', background: 'rgba(126,200,227,0.10)' }}>
+                {g.f}
+                <span className="ot ot-pop" style={{ animationDelay: `${400 + i * 160}ms`, position: 'absolute', left: -2, bottom: '100%', marginBottom: 3, fontSize: 14, fontWeight: 500, color: NV.foam, whiteSpace: 'nowrap' }}>{g.why}</span>
+              </span>
+            ),
+          )}
+        </div>
+      ))}
     </div>
   </div>
 );
 
-// One outlined part of a query, with its label underneath (or above, for the payload).
-const QPart = ({ text, label, tone, delay }: { text: string; label: string; tone: 'ok' | 'bad'; delay: number }) => {
-  const col = tone === 'bad' ? C.red : BLUE;
-  return (
-    <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-      <span style={{ fontFamily: MONO, fontSize: 50, fontWeight: 600, letterSpacing: '-0.02em', color: tone === 'bad' ? C.red : INK, border: `3.5px solid ${col}`, borderRadius: 14, padding: '6px 20px', background: tone === 'bad' ? '#FFF1F1' : '#FFFFFF', whiteSpace: 'pre', fontVariantLigatures: 'none' }}>{text}</span>
-      <span style={{ fontFamily: MONO, fontSize: 21, color: col, fontWeight: 600 }}>{label}</span>
-    </div>
-  );
-};
-
 const RaceBar = ({ label, sub, w, value, tone, delay }: { label: string; sub: string; w: number; value: string; tone: 'ok' | 'bad'; delay: number }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-      <span style={{ fontSize: 24, fontWeight: 650, letterSpacing: '-0.02em', color: INK }}>{label}</span>
-      <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted }}>{sub}</span>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+    <div style={{ width: 300, flex: '0 0 auto', display: 'flex', flexDirection: 'column' }}>
+      <span style={{ fontSize: 23, fontWeight: 650, letterSpacing: '-0.02em', color: INK }}>{label}</span>
+      <span style={{ fontFamily: MONO, fontSize: 14, color: C.muted }}>{sub}</span>
     </div>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-      <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, animationDuration: tone === 'bad' ? '2.2s' : '0.5s', width: w, height: 22, borderRadius: 6, background: tone === 'bad' ? C.red : C.green, opacity: tone === 'bad' ? 0.85 : 1 }} />
-      <span style={{ fontSize: 28, fontWeight: 740, letterSpacing: '-0.03em', color: tone === 'bad' ? C.red : C.green, whiteSpace: 'nowrap' }}>{value}</span>
-    </div>
+    <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, animationDuration: tone === 'bad' ? '2.2s' : '0.5s', width: w, height: 22, borderRadius: 6, background: tone === 'bad' ? C.red : C.green, opacity: tone === 'bad' ? 0.85 : 1 }} />
+    <span style={{ fontSize: 28, fontWeight: 740, letterSpacing: '-0.03em', color: tone === 'bad' ? C.red : C.green, whiteSpace: 'nowrap' }}>{value}</span>
   </div>
 );
 
 const Fuzzing: Page = () => (
-  <Frame chapter={['04', 'fuzzing']} source="opentide/fuzz/ · epic #2759 (measured Dec 2026) · issue #2272 (the crash query is verbatim) · .github/workflows/engine-fuzz.yml">
+  <Frame chapter={['04', 'fuzzing']} source="opentide/fuzz/ (42 targets, saved regressions) · epic #2759 (the race, measured Dec 2026) · issue #2272 · .github/workflows/engine-fuzz.yml">
     <NetTag n={4} name="fuzzing" />
     <H>Half a billion strange inputs, every night.</H>
-    <Lead maxWidth={1680}>The trick is smart input: a query that is valid almost everywhere, with one hostile part.</Lead>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 20 }}>
-      <FuzzStream />
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 20, padding: '14px 36px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-          <Label>smart query generator</Label>
-          <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted }}>the query that crashed the analyser, from issue #2272</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 22, justifyContent: 'center', paddingTop: 30 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 22 }}>
-              <QPart text="T" label="valid table" tone="ok" delay={150} />
-              <QPart text="|" label="valid pipe" tone="ok" delay={300} />
-              <QPart text="summarize" label="valid operator" tone="ok" delay={450} />
-              <QPart text="a =" label="valid name" tone="ok" delay={600} />
-            </div>
-            <div {...fade(800)} style={{ ...fade(800).style, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <div style={{ alignSelf: 'stretch', height: 14, borderLeft: `3px solid ${BLUE}`, borderBottom: `3px solid ${BLUE}`, borderRight: `3px solid ${BLUE}`, borderRadius: '0 0 10px 10px' }} />
-              <span style={{ fontSize: 26, fontWeight: 650, color: ACC, letterSpacing: '-0.02em' }}>Valid structure: it gets deep into the parser.</span>
-            </div>
-          </div>
-          <div style={{ position: 'relative' }}>
-            <div {...rise(1000)} style={{ ...rise(1000).style, position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, fontFamily: MONO, fontSize: 21, fontWeight: 600, color: C.red, whiteSpace: 'nowrap' }}>hostile: a call with no arguments</div>
-            <QPart text="arg_max()" label="crashed the analyser" tone="bad" delay={900} />
-          </div>
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: 56, alignItems: 'flex-end' }}>
-        <div style={{ width: 860, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <RaceBar label="Blind random input" sub="1.9 million tries, 40 minutes" w={500} value="missed it" tone="bad" delay={500} />
+    <Lead maxWidth={1680}>Smart input keeps each query's shape valid, so it gets deep into the parser, then bends the parts that stress it.</Lead>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 28 }}>
+      <FuzzQuery />
+      <div style={{ display: 'flex', gap: 40, alignItems: 'flex-end' }}>
+        <div style={{ width: 830, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <RaceBar label="Blind random input" sub="1.9 million tries, 40 minutes" w={360} value="missed it" tone="bad" delay={500} />
           <RaceBar label="Smart query generator" sub="a 60-line program" w={6} value="4 seconds" tone="ok" delay={2900} />
         </div>
-        <div style={{ flex: 1, display: 'flex', gap: 36 }}>
+        <div style={{ flex: 1, display: 'flex', gap: 28 }}>
           <Big value={<Count to={500} suffix="M" />} label="inputs a night" delay={200} size={56} />
           <Big value="42" label="fuzz targets" delay={350} size={56} />
           <Big value="10 min" label="on every change" delay={500} size={56} />
@@ -3369,9 +3355,9 @@ Blue: caught. Red: missed. 86.6 percent caught.
 The missed ones became 146 new blind spots in 10 issues. Eight agents worked on them in parallel, and all ten issues were closed by 9:15 in the morning.`,
   // Fuzzing
   `Layer four: fuzzing. A fuzzer feeds the parsers absurd, broken and hostile input, looking for a crash or a hang before an attacker finds one.
-The programme runs 42 targets, about half a billion inputs a night, and fuzzes the changed code on every change before merge.
-The interesting part is smart input. Look at the top line: random junk is thrown out at the very first character, so it never tests anything deep. The smart generator writes a query that is valid almost everywhere. A real table, a real pipe, a real operator, a real name. Only one part is hostile: a function call with no arguments. Because the structure is valid, it gets deep into the parser, and that is where the crash was.
-That is a real query from a real bug. We put the fix back out and let both methods hunt. Blind random input missed it after 1.9 million tries. A small generator, about sixty lines, found it in four seconds.`,
+The trick is smart input. Purely random junk is thrown out at the first character, so it never tests anything deep. Each line here keeps the shape of a real query, a real table, a real pipe, a real operator, so the parser takes it seriously. The outlined parts are what the fuzzer bends: nesting twenty levels deep, null bytes, letters that only look like "Admin" (two of them are Cyrillic), a number too big for any type, brackets that never close, a path that climbs out of the folder.
+Does it matter? We put a known crash back in and let both hunt. Blind random input missed it after 1.9 million tries. A small generator, about sixty lines, that writes realistic queries found it in four seconds.
+The programme runs 42 targets, about half a billion inputs a night, and fuzzes the changed code on every change before merge.`,
   // Budgets
   `Layer five: budgets. Slow code is a defect too, so we treat it like one. Every hot path has a budget: how much work it may do.
 We count work the way an accountant counts money. Not in seconds, which change from one run to the next, but in exact CPU instructions and calls for memory, which don't. The same code does exactly the same work, so a 3 percent slowdown cannot hide in the noise.
