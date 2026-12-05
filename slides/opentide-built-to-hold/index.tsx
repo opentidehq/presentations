@@ -14,8 +14,8 @@ import logoNormal from '@assets/brand/logo-normal.svg';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // opentide · built to hold — how opentide grows at agent speed while defects
-// fall: six safety nets (safe Rust + data-oriented design, tests and coverage,
-// mutation testing, fuzzing, the nightly, formal proof with Verus).
+// fall: seven layers of defence (safe Rust + data-oriented design, tests and coverage,
+// mutation testing, fuzzing, budgets, the nightly, formal proof with Verus).
 // Audience: non-technical. Big numbers, one idea per page, real figures only.
 // Theme: themes/opentide-coastal.md. Infrastructure (chrome, icons, the ASCII
 // tide, motion) is copied from slides/opentide-horizon.
@@ -456,6 +456,31 @@ const Icon = ({ name, size = 28, color = 'currentColor', stroke = 1.8, style }: 
 );
 
 // ── Chrome: top bar + footer ─────────────────────────────────────────────────
+// Layer pages pass chapter={['03', 'name']}: the number picks the filled
+// segment of the depth gauge. Any other number ('00', '08') is a plain label.
+const LAYERS: { name: string; catches: string }[] = [
+  { name: 'Safe Rust', catches: "memory bugs can't compile" },
+  { name: 'Tests and coverage', catches: 'code no test ever runs' },
+  { name: 'Mutation testing', catches: 'tests that check nothing' },
+  { name: 'Fuzzing', catches: 'inputs nobody imagined' },
+  { name: 'Budgets', catches: 'code that got slower or heavier' },
+  { name: 'Nightly heavy checks', catches: 'slow, deep problems' },
+  { name: 'Formal proof', catches: 'every input, by math' },
+];
+const layerOf = (c: string) => {
+  const n = parseInt(c, 10);
+  return n >= 1 && n <= LAYERS.length ? n : 0;
+};
+
+// Seven segments, one per layer; the current one is filled.
+const DepthGauge = ({ n }: { n: number }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+    {LAYERS.map((_, i) => (
+      <span key={i} style={{ width: 20, height: 10, borderRadius: 3, boxSizing: 'border-box', background: i + 1 === n ? BLUE : 'transparent', border: `1.5px solid ${i + 1 === n ? BLUE : C.line2}` }} />
+    ))}
+  </span>
+);
+
 const TopBar = ({ chapter }: { chapter?: [string, string] }) => (
   <>
     <MorphElement id="ot-brand">
@@ -465,9 +490,8 @@ const TopBar = ({ chapter }: { chapter?: [string, string] }) => (
       </div>
     </MorphElement>
     {chapter && (
-      <div style={{ position: 'absolute', right: 120, top: 52, height: 34, display: 'flex', alignItems: 'center', gap: 14, fontFamily: MONO, fontSize: 19, zIndex: 3 }}>
-        <span style={{ color: ACC, fontWeight: 600 }}>{chapter[0]}</span>
-        <span style={{ width: 22, height: 1.5, background: C.line2 }} />
+      <div style={{ position: 'absolute', right: 120, top: 52, height: 34, display: 'flex', alignItems: 'center', gap: 16, fontFamily: MONO, fontSize: 19, zIndex: 3 }}>
+        {layerOf(chapter[0]) > 0 && <DepthGauge n={layerOf(chapter[0])} />}
         <span style={{ color: C.muted }}>{chapter[1]}</span>
       </div>
     )}
@@ -596,8 +620,51 @@ const RX_COLORS: Record<Exclude<Lang, 'text'>, (keyof Tone)[]> = {
   toml: ['com', 'str', 'kw', 'num', 'punc'],
 };
 
+// Rust (and Verus): a restrained palette. Blues for keywords and types, muted ink for
+// identifiers, dim comments, one warm accent for strings and numbers. No red or green.
+const RUST_RX = new RegExp(
+  [
+    /(\/\/.*$)/.source, // 1 comment
+    /("(?:[^"\\]|\\.)*")/.source, // 2 string
+    /('[a-z_]\w*\b(?!'))/.source, // 3 lifetime
+    /(\b[a-z_]\w*!(?=[([{]))/.source, // 4 macro
+    /(\b(?:fn|let|mut|pub|if|else|match|while|for|loop|in|as|return|break|continue|struct|enum|impl|trait|type|use|mod|const|static|where|ref|move|dyn|unsafe|self|true|false|requires|ensures|invariant|decreases|forall|exists|spec|proof|open|closed|ghost|tracked|verus|by)\b)/.source, // 5 keyword
+    /(\b(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|char|str|int|nat|Self)\b|\b[A-Z][A-Za-z0-9_]*\b)/.source, // 6 type
+    /(\b[a-z_]\w*(?=\s*(?:::<[^>]*>)?\())/.source, // 7 function or method call
+    /(\b\d[\d_]*\b)/.source, // 8 number
+    /(==>|&&&|\|\||&&|=>|->|==|!=|<=|>=|@|&)/.source, // 9 operator
+  ].join('|'),
+  'g',
+);
+const RUST_PAL: Record<Variant, string[]> = {
+  // comment, string, lifetime, macro, keyword, type, function, number, operator
+  paper: ['#8A93AA', '#9A5200', '#2F6FD6', '#2A3F9C', '#001489', '#1F6FB5', '#2A3F9C', '#B05A00', '#6B7592'],
+  navy: ['#5B6F94', '#F0C987', '#8FB4F0', '#A9C4F5', '#7EC8E3', '#9CC3F2', '#C8D9F7', '#F0C987', '#8FA8D4'],
+};
+function tokenizeRust(text: string, tone: Tone, base: string, keyBase: string): ReactNode[] {
+  const pal = RUST_PAL[tone === TONE.navy ? 'navy' : 'paper'];
+  const rx = new RegExp(RUST_RX.source, 'g');
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = rx.exec(text)) !== null) {
+    if (m[0] === '') {
+      rx.lastIndex++;
+      continue;
+    }
+    if (m.index > last) out.push(<span key={`${keyBase}-p${i++}`} style={{ color: base }}>{text.slice(last, m.index)}</span>);
+    const g = m.slice(1).findIndex((v) => v !== undefined);
+    out.push(<span key={`${keyBase}-t${i++}`} style={{ color: pal[g], fontWeight: g === 4 ? 600 : undefined }}>{m[0]}</span>);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(<span key={`${keyBase}-e${i++}`} style={{ color: base }}>{text.slice(last)}</span>);
+  return out;
+}
+
 function tokenize(text: string, lang: Lang, tone: Tone, base: string, keyBase: string): ReactNode[] {
   if (lang === 'text' || !text) return text ? [<span key={keyBase} style={{ color: base }}>{text}</span>] : [];
+  if (lang === 'rust') return tokenizeRust(text, tone, base, keyBase);
   const rx = new RegExp(RX[lang].source, 'g');
   const colors = RX_COLORS[lang];
   const out: ReactNode[] = [];
@@ -1404,13 +1471,14 @@ const fade = (delay: number): { className: string; style: CSSProperties } => ({ 
 // Deterministic pseudo-random (stable across renders, thumbnails and PDF).
 const rnd = (i: number, s = 1) => fract(Math.sin(i * 12.9898 + s * 78.233) * 43758.5453);
 
-// Section eyebrow for the six nets: "net 03 / 06 · mutation testing".
-const NetTag = ({ n, name }: { n: number; name: string }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, fontFamily: MONO, fontSize: 21 }}>
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: 999, background: BLUE, color: '#FFFFFF', fontWeight: 650, fontSize: 18 }}>{String(n).padStart(2, '0')}</span>
-    <span style={{ color: ACC, fontWeight: 600 }}>net {String(n).padStart(2, '0')} / 06</span>
-    <span style={{ color: C.dim }}>·</span>
-    <span style={{ color: C.muted }}>{name}</span>
+// Kicker above a layer page's title: what this layer catches. The position
+// (layer n of 7) is shown once, by the top-right depth gauge; `name` is kept
+// for older call sites.
+const NetTag = ({ n, name: _name }: { n: number; name?: string }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, height: 40, fontFamily: MONO, fontSize: 21 }}>
+    <span style={{ width: 28, height: 3, borderRadius: 2, background: BLUE }} />
+    <span style={{ color: C.muted }}>catches</span>
+    <span style={{ color: ACC, fontWeight: 600 }}>{LAYERS[n - 1].catches}</span>
   </div>
 );
 
@@ -1434,7 +1502,7 @@ const Fact = ({ label, value, sub, tone, first }: { label: string; value: string
   </div>
 );
 
-// A short "true story" card: a real incident the net caught.
+// A short "true story" card: a real incident the layer caught.
 const Story = ({ tag, children, style }: { tag: string; children: ReactNode; style?: CSSProperties }) => (
   <div style={{ padding: '22px 26px', background: C.paper, borderRadius: 16, borderLeft: `4px solid ${BLUE}`, display: 'flex', flexDirection: 'column', gap: 10, ...style }}>
     <span style={{ fontFamily: MONO, fontSize: 18, color: ACC }}>{tag}</span>
@@ -1462,7 +1530,7 @@ const Cover: Page = () => (
       <span style={{ color: ACC }}>Bulletproof by design.</span>
     </h1>
     <p style={{ position: 'absolute', left: 120, top: 520, width: 1320, margin: 0, fontSize: 32, lineHeight: 1.45, color: C.muted, letterSpacing: '-0.01em' }}>
-      How we grow opentide at agent speed while the number of bugs goes down: six safety nets, each catching what the one before it missed.
+      How we grow opentide at agent speed while the number of bugs goes down: seven layers of defence, each catching what the one before it missed.
     </p>
   </Stage>
 );
@@ -1497,33 +1565,46 @@ const Count = ({ to, dur = 1400, delay = 0, decimals = 0, prefix = '', suffix = 
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SIX NETS — bugs fall through six layers; each layer stops some of them
+// SEVEN LAYERS — bugs fall through stacked sieves; each layer stops some of them
 // ─────────────────────────────────────────────────────────────────────────────
-const NET_Y = [64, 150, 236, 322, 408, 494];
-const NET_CAUGHT = [13, 9, 7, 6, 4, 3];
-const REL_Y = 584;
+const LY_Y = [58, 136, 214, 292, 370, 448, 526]; // centre of each slab
+const LY_CAUGHT = [12, 9, 7, 5, 4, 3, 2]; // illustrative
+const LY_REL = 604;
+const LY_W = 1010;
+const LY_HOLE_DX = 112; // spacing of the sieve's holes
 
-const NetRow = ({ n, name, catches, delay }: { n: number; name: string; catches: string; delay: number }) => (
-  <div {...fade(delay)} style={{ ...fade(delay).style, position: 'absolute', left: 1050, top: NET_Y[n - 1] - 22, width: 630, height: 44, display: 'flex', alignItems: 'center', gap: 16 }}>
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 999, background: BLUE, color: '#FFFFFF', fontFamily: MONO, fontWeight: 650, fontSize: 16 }}>{String(n).padStart(2, '0')}</span>
-    <span style={{ fontSize: 29, fontWeight: 700, letterSpacing: '-0.025em', color: INK, whiteSpace: 'nowrap' }}>{name}</span>
-    <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted, whiteSpace: 'nowrap' }}>{catches}</span>
+const holeX = (k: number, j: number) => 46 + j * LY_HOLE_DX + (k % 2) * 56;
+
+const LayerSlab = ({ k }: { k: number }) => (
+  <div className="ot ot-fade" style={{ animationDelay: `${100 + k * 70}ms`, position: 'absolute', left: 0, width: LY_W, top: LY_Y[k] - 20, height: 40 }}>
+    <div style={{ position: 'absolute', inset: 0, borderRadius: 10, background: `rgba(0, 20, 137, ${0.05 + k * 0.022})`, border: `1.5px solid rgba(0, 20, 137, ${0.4 + k * 0.08})`, boxShadow: '0 10px 18px -12px rgba(0, 20, 137, 0.35)' }} />
+    {Array.from({ length: 8 }, (_, j) => (
+      <span key={j} style={{ position: 'absolute', left: holeX(k, j) - (34 - k * 4) / 2, top: 20 - (16 - k * 2) / 2, width: 34 - k * 4, height: 16 - k * 2, borderRadius: 999, background: '#FFFFFF', border: '1.5px solid rgba(0, 20, 137, 0.35)', boxSizing: 'border-box' }} />
+    ))}
   </div>
 );
 
-const NetLine = ({ n }: { n: number }) => (
-  <div className="ot ot-grow" style={{ animationDelay: `${120 + n * 90}ms`, position: 'absolute', left: 0, width: 1010, top: NET_Y[n - 1], borderTop: `2.5px dashed ${BLUE}`, opacity: 0.9 }} />
+const LayerRow = ({ k, delay }: { k: number; delay: number }) => (
+  <div {...fade(delay)} style={{ ...fade(delay).style, position: 'absolute', left: 1050, top: LY_Y[k] - 28, width: 630, height: 56, display: 'flex', alignItems: 'center', gap: 18 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, flex: '0 0 auto', borderRadius: 999, background: BLUE, color: '#FFFFFF', fontFamily: MONO, fontWeight: 650, fontSize: 17 }}>{k + 1}</span>
+    <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: INK, whiteSpace: 'nowrap', lineHeight: 1.15 }}>{LAYERS[k].name}</span>
+      <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted, whiteSpace: 'nowrap' }}>{LAYERS[k].catches}</span>
+    </span>
+  </div>
 );
 
+// Each bug rests on the layer that stopped it, between two holes.
 const Bugs = () => {
   const dots: ReactNode[] = [];
   let i = 0;
-  NET_CAUGHT.forEach((count, k) => {
+  LY_CAUGHT.forEach((count, k) => {
     for (let j = 0; j < count; j++, i++) {
-      const x = 16 + rnd(i, 1) * 970;
-      const y = NET_Y[k] - 13 - rnd(i, 2) * 8;
-      const delay = 350 + rnd(i, 3) * 2200;
-      const dur = 0.45 + (y / REL_Y) * 0.75;
+      const hole = (j * 3 + k * 2) % 8;
+      const x = holeX(k, hole) + LY_HOLE_DX / 2 + (rnd(i, 1) - 0.5) * 36 - 6;
+      const y = LY_Y[k] - 20 - 14;
+      const delay = 400 + k * 260 + rnd(i, 3) * 900;
+      const dur = 0.5 + (y / LY_REL) * 0.9;
       dots.push(
         <div
           key={i}
@@ -1534,7 +1615,7 @@ const Bugs = () => {
               animationDelay: `${delay}ms`,
               animationDuration: `${dur}s`,
               position: 'absolute',
-              left: x,
+              left: Math.min(LY_W - 22, Math.max(8, x)),
               top: y,
               width: 13,
               height: 13,
@@ -1549,35 +1630,29 @@ const Bugs = () => {
   return <>{dots}</>;
 };
 
-const SixNets: Page = () => (
-  <Frame chapter={['00', 'the idea']} source="opentide/AGENTS.md (Checks, Code quality bar) · .github/workflows/nightly.yml">
-    <H>Six safety nets. Each catches what the last one missed.</H>
-    <Lead maxWidth={1600}>Every change, written by an agent or a person, falls through all six before it can reach a release.</Lead>
+const Layers: Page = () => (
+  <Frame chapter={['00', 'the idea']} source="opentide/AGENTS.md (Checks, Code quality bar) · tests/bench/ · .github/workflows/nightly.yml">
+    <H>Seven layers. Each catches what the last one missed.</H>
+    <Lead maxWidth={1600}>Every change, written by an agent or a person, falls through all seven before it can reach a release.</Lead>
     <div style={{ position: 'relative', marginTop: 40, height: 640 }}>
       <div style={{ position: 'absolute', left: 0, top: -6, display: 'flex', alignItems: 'center', gap: 14, fontFamily: MONO, fontSize: 18, color: C.muted }}>
         <span style={{ width: 13, height: 13, borderRadius: 999, background: C.red, display: 'inline-block' }} />
         <span>a bug in a change</span>
         <span style={{ color: C.dim }}>· illustrative</span>
       </div>
-      <NetLine n={1} />
-      <NetLine n={2} />
-      <NetLine n={3} />
-      <NetLine n={4} />
-      <NetLine n={5} />
-      <NetLine n={6} />
       <Bugs />
-      <div className="ot ot-grow" style={{ animationDelay: '800ms', position: 'absolute', left: 0, width: 1010, top: REL_Y, borderTop: `4px solid ${C.green}` }} />
-      <NetRow n={1} name="Safe Rust" catches="memory bugs can't compile" delay={200} />
-      <NetRow n={2} name="Tests, 95%+" catches="every line is exercised" delay={290} />
-      <NetRow n={3} name="Mutation testing" catches="tests that check nothing" delay={380} />
-      <NetRow n={4} name="Fuzzing" catches="inputs nobody imagined" delay={470} />
-      <NetRow n={5} name="Nightly heavy checks" catches="slow, deep, every night" delay={560} />
-      <NetRow n={6} name="Formal proof" catches="every input, by math" delay={650} />
-      <div {...fade(900)} style={{ ...fade(900).style, position: 'absolute', left: 1050, top: REL_Y - 22, height: 44, display: 'flex', alignItems: 'center', gap: 16 }}>
+      {LY_Y.map((_, k) => (
+        <LayerSlab key={k} k={k} />
+      ))}
+      <div className="ot ot-grow" style={{ animationDelay: '800ms', position: 'absolute', left: 0, width: LY_W, top: LY_REL, borderTop: `4px solid ${C.green}` }} />
+      {LY_Y.map((_, k) => (
+        <LayerRow key={k} k={k} delay={200 + k * 90} />
+      ))}
+      <div {...fade(950)} style={{ ...fade(950).style, position: 'absolute', left: 1050, top: LY_REL - 22, height: 44, display: 'flex', alignItems: 'center', gap: 18 }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 999, background: C.green }}>
           <Icon name="check" size={22} color="#FFFFFF" stroke={2.6} />
         </span>
-        <span style={{ fontSize: 29, fontWeight: 700, letterSpacing: '-0.025em', color: C.green }}>Release</span>
+        <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: C.green }}>Release</span>
         <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted }}>what reaches your SOC</span>
       </div>
     </div>
@@ -1585,7 +1660,7 @@ const SixNets: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 01 — 100% safe Rust + data-oriented design
+// LAYER 1 (supporting point) — 100% safe Rust + data-oriented design
 // ─────────────────────────────────────────────────────────────────────────────
 const Struck = ({ text, plain, delay }: { text: string; plain: string; delay: number }) => (
   <div style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '17px 0', borderTop: `1px solid ${C.line}` }}>
@@ -1606,8 +1681,12 @@ const Struck = ({ text, plain, delay }: { text: string; plain: string; delay: nu
 
 const SafeRust: Page = () => (
   <Frame chapter={['01', 'safe rust']} source="opentide/Cargo.toml unsafe_code = forbid · MSRC 2019 · Chromium 2020 · NSA Software Memory Safety 2022 · CISA 2023">
-    <NetTag n={1} name="100% safe Rust" />
-    <H>Whole families of bugs can't even be written.</H>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 22, height: 40, fontFamily: MONO, fontSize: 21 }}>
+      <span style={{ width: 28, height: 3, borderRadius: 2, background: BLUE }} />
+      <span style={{ color: C.muted }}>same language choice</span>
+      <span style={{ color: ACC, fontWeight: 600 }}>a second benefit</span>
+    </div>
+    <H>As a bonus, memory bugs can't be written.</H>
     <div style={{ display: 'flex', gap: 80, marginTop: 46, flex: 1 }}>
       <div style={{ width: 640, display: 'flex', flexDirection: 'column' }}>
         <div {...rise(100)} style={{ ...rise(100).style, display: 'flex', flexDirection: 'column', paddingTop: 18, borderTop: `2.5px solid ${BLUE}` }}>
@@ -1642,7 +1721,7 @@ const SafeRust: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 03 — mutation testing: the idea, then last night's run
+// LAYER 3 — mutation testing: the idea, then last night's run
 // ─────────────────────────────────────────────────────────────────────────────
 const MStep = ({ n, icon, title, text, tone, delay }: { n: string; icon: IconName; title: string; text: string; tone?: 'ok' | 'bad'; delay: number }) => {
   const col = tone === 'ok' ? C.green : tone === 'bad' ? C.red : BLUE;
@@ -1772,73 +1851,100 @@ const MutationNight: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 04 — fuzzing
+// LAYER 4 — fuzzing
 // ─────────────────────────────────────────────────────────────────────────────
-const FUZZ_LINES = [
-  'DeviceProcessEvents | where ((((((((((((((((((((((((((((((',
-  'index=* | stats count by "%00%00%00" | eval x=1/0',
-  'SecurityEvent | where Account == "Ａｄｍｉｎ" and and and or',
-  'FROM logs | WHERE x == 9999999999999999999999999999999999',
-  'rule: { name: [[[[[[[[[[[[ , uuid: ../../../etc/passwd }',
-  'process where @@@ sequence by host [ until [ until [ until',
-  'source:"\\\\\\\\\\\\\\\\" AND NOT NOT NOT NOT NOT NOT NOT',
-];
-
+// Blind input: the first character is not a query, so the parser stops there.
 const FuzzStream = () => (
-  <div style={{ position: 'relative', height: 250, overflow: 'hidden', background: NV.bg, borderRadius: 16, border: `1px solid ${NV.line}` }}>
-    <div style={{ position: 'absolute', left: 0, right: 0, top: 0, padding: '12px 20px', background: NV.head, borderBottom: `1px solid ${NV.line}`, display: 'flex', alignItems: 'center', gap: 10, fontFamily: MONO, fontSize: 16, color: NV.muted, zIndex: 2 }}>
+  <div style={{ background: NV.bg, borderRadius: 16, border: `1px solid ${NV.line}`, overflow: 'hidden' }}>
+    <div style={{ padding: '10px 20px', background: NV.head, borderBottom: `1px solid ${NV.line}`, display: 'flex', alignItems: 'center', gap: 10, fontFamily: MONO, fontSize: 16, color: NV.muted }}>
       <Icon name="terminal" size={18} color={NV.foam} />
-      <span>a few of tonight's inputs</span>
+      <span>blind random input</span>
       <span style={{ marginLeft: 'auto', color: NV.dim }}>illustrative</span>
     </div>
-    <div style={{ position: 'absolute', left: 20, right: 20, top: 58, display: 'flex', flexDirection: 'column', gap: 6, fontFamily: MONO, fontSize: 20, whiteSpace: 'pre', fontVariantLigatures: 'none' }}>
-      <span {...fade(100)} style={{ ...fade(100).style, color: NV.subtle }}>{FUZZ_LINES[0]}</span>
-      <span {...fade(250)} style={{ ...fade(250).style, color: NV.subtle }}>{FUZZ_LINES[1]}</span>
-      <span {...fade(400)} style={{ ...fade(400).style, color: NV.subtle }}>{FUZZ_LINES[2]}</span>
-      <span {...fade(550)} style={{ ...fade(550).style, color: NV.subtle }}>{FUZZ_LINES[3]}</span>
-      <span {...fade(700)} style={{ ...fade(700).style, color: NV.subtle }}>{FUZZ_LINES[4]}</span>
+    <div style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 28, fontFamily: MONO, fontSize: 32, fontVariantLigatures: 'none', whiteSpace: 'pre' }}>
+      <span {...fade(100)} style={{ ...fade(100).style, display: 'inline-flex', alignItems: 'center' }}>
+        <span style={{ color: C.red, border: `3px solid ${C.red}`, borderRadius: 8, padding: '0 8px' }}>{'¿'}</span>
+        <span style={{ color: NV.dim }}>{'x%0}{ ~ + <> ?'}</span>
+      </span>
+      <span {...fade(300)} style={{ ...fade(300).style, fontFamily: 'Inter, sans-serif', fontSize: 24, color: NV.subtle, whiteSpace: 'normal', lineHeight: 1.3 }}>
+        Rejected at the first character. The parser never looks further.
+      </span>
     </div>
   </div>
 );
 
+// One outlined part of a query, with its label underneath (or above, for the payload).
+const QPart = ({ text, label, tone, delay }: { text: string; label: string; tone: 'ok' | 'bad'; delay: number }) => {
+  const col = tone === 'bad' ? C.red : BLUE;
+  return (
+    <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+      <span style={{ fontFamily: MONO, fontSize: 50, fontWeight: 600, letterSpacing: '-0.02em', color: tone === 'bad' ? C.red : INK, border: `3.5px solid ${col}`, borderRadius: 14, padding: '6px 20px', background: tone === 'bad' ? '#FFF1F1' : '#FFFFFF', whiteSpace: 'pre', fontVariantLigatures: 'none' }}>{text}</span>
+      <span style={{ fontFamily: MONO, fontSize: 21, color: col, fontWeight: 600 }}>{label}</span>
+    </div>
+  );
+};
+
 const RaceBar = ({ label, sub, w, value, tone, delay }: { label: string; sub: string; w: number; value: string; tone: 'ok' | 'bad'; delay: number }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-      <span style={{ fontSize: 26, fontWeight: 650, letterSpacing: '-0.02em', color: INK }}>{label}</span>
-      <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted }}>{sub}</span>
+      <span style={{ fontSize: 24, fontWeight: 650, letterSpacing: '-0.02em', color: INK }}>{label}</span>
+      <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted }}>{sub}</span>
     </div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-      <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, animationDuration: tone === 'bad' ? '2.2s' : '0.5s', width: w, height: 40, borderRadius: 6, background: tone === 'bad' ? C.red : C.green, opacity: tone === 'bad' ? 0.85 : 1 }} />
-      <span style={{ fontSize: 30, fontWeight: 740, letterSpacing: '-0.03em', color: tone === 'bad' ? C.red : C.green, whiteSpace: 'nowrap' }}>{value}</span>
+      <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, animationDuration: tone === 'bad' ? '2.2s' : '0.5s', width: w, height: 22, borderRadius: 6, background: tone === 'bad' ? C.red : C.green, opacity: tone === 'bad' ? 0.85 : 1 }} />
+      <span style={{ fontSize: 28, fontWeight: 740, letterSpacing: '-0.03em', color: tone === 'bad' ? C.red : C.green, whiteSpace: 'nowrap' }}>{value}</span>
     </div>
   </div>
 );
 
 const Fuzzing: Page = () => (
-  <Frame chapter={['04', 'fuzzing']} source="opentide/fuzz/ · .github/workflows/engine-fuzz.yml · fuzzing programme, epic #2759 · issue #2272">
+  <Frame chapter={['04', 'fuzzing']} source="opentide/fuzz/ · epic #2759 (measured Dec 2026) · issue #2272 (the crash query is verbatim) · .github/workflows/engine-fuzz.yml">
     <NetTag n={4} name="fuzzing" />
     <H>Half a billion strange inputs, every night.</H>
-    <Lead maxWidth={1680}>Broken, absurd and hostile input, thrown at every parser to find a crash before an attacker does.</Lead>
-    <div style={{ display: 'flex', gap: 64, marginTop: 40 }}>
-      <div style={{ width: 900, display: 'flex', flexDirection: 'column', gap: 30 }}>
-        <FuzzStream />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-          <Label>a known crash, planted back in · who finds it?</Label>
-          <RaceBar label="Blind random input" sub="1.9 million tries, 40 minutes" w={600} value="missed it" tone="bad" delay={500} />
-          <RaceBar label="Smart query generator" sub="writes valid-looking queries" w={6} value="4 seconds" tone="ok" delay={2900} />
+    <Lead maxWidth={1680}>The trick is smart input: a query that is valid almost everywhere, with one hostile part.</Lead>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 20 }}>
+      <FuzzStream />
+      <div style={{ border: `1px solid ${C.line}`, borderRadius: 20, padding: '14px 36px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
+          <Label>smart query generator</Label>
+          <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted }}>the query that crashed the analyser, from issue #2272</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 22, justifyContent: 'center', paddingTop: 30 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 22 }}>
+              <QPart text="T" label="valid table" tone="ok" delay={150} />
+              <QPart text="|" label="valid pipe" tone="ok" delay={300} />
+              <QPart text="summarize" label="valid operator" tone="ok" delay={450} />
+              <QPart text="a =" label="valid name" tone="ok" delay={600} />
+            </div>
+            <div {...fade(800)} style={{ ...fade(800).style, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <div style={{ alignSelf: 'stretch', height: 14, borderLeft: `3px solid ${BLUE}`, borderBottom: `3px solid ${BLUE}`, borderRight: `3px solid ${BLUE}`, borderRadius: '0 0 10px 10px' }} />
+              <span style={{ fontSize: 26, fontWeight: 650, color: ACC, letterSpacing: '-0.02em' }}>Valid structure: it gets deep into the parser.</span>
+            </div>
+          </div>
+          <div style={{ position: 'relative' }}>
+            <div {...rise(1000)} style={{ ...rise(1000).style, position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, fontFamily: MONO, fontSize: 21, fontWeight: 600, color: C.red, whiteSpace: 'nowrap' }}>hostile: a call with no arguments</div>
+            <QPart text="arg_max()" label="crashed the analyser" tone="bad" delay={900} />
+          </div>
         </div>
       </div>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 26 }}>
-        <Big value={<Count to={500} suffix="M" />} label="inputs every night" delay={200} size={92} />
-        <Big value="42" label="fuzz targets, each with a real oracle" delay={350} size={92} />
-        <Big value="10 min" label="of fuzzing on every change" delay={500} size={92} />
+      <div style={{ display: 'flex', gap: 56, alignItems: 'flex-end' }}>
+        <div style={{ width: 860, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <RaceBar label="Blind random input" sub="1.9 million tries, 40 minutes" w={500} value="missed it" tone="bad" delay={500} />
+          <RaceBar label="Smart query generator" sub="a 60-line program" w={6} value="4 seconds" tone="ok" delay={2900} />
+        </div>
+        <div style={{ flex: 1, display: 'flex', gap: 36 }}>
+          <Big value={<Count to={500} suffix="M" />} label="inputs a night" delay={200} size={56} />
+          <Big value="42" label="fuzz targets" delay={350} size={56} />
+          <Big value="10 min" label="on every change" delay={500} size={56} />
+        </div>
       </div>
     </div>
   </Frame>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 06 — formal verification with Verus
+// LAYER 7 — formal verification with Verus
 // ─────────────────────────────────────────────────────────────────────────────
 const SPACE_W = 780;
 const SPACE_H = 360;
@@ -1876,8 +1982,8 @@ const Space = ({ proof, children }: { proof?: boolean; children: ReactNode }) =>
 );
 
 const VerusIdea: Page = () => (
-  <Frame chapter={['06', 'formal proof']} source="opentide/docs/internal/proofs.md · cargo xtask verify · .agents/skills/verus">
-    <NetTag n={6} name="formal verification with Verus" />
+  <Frame chapter={['07', 'formal proof']} source="opentide/docs/internal/proofs.md · cargo xtask verify · .agents/skills/verus">
+    <NetTag n={7} name="formal verification with Verus" />
     <H>Tests check examples. Proofs check every input.</H>
     <Lead maxWidth={1560}>For the core logic we write a mathematical proof next to the code. A checker called Verus re-proves it on every change, for every possible input.</Lead>
     <div style={{ display: 'flex', gap: 120, marginTop: 44 }}>
@@ -1936,7 +2042,7 @@ const VSeg = ({ n, label, delay, shade }: { n: number; label: string; delay: num
 );
 
 const VerusResults: Page = () => (
-  <Frame chapter={['06', 'formal proof']} source="Verus sprint, epics #2587 and #2710 (4–5 Dec 2026) · docs/internal/proofs.md">
+  <Frame chapter={['07', 'formal proof']} source="Verus sprint, epics #2587 and #2710 (4–5 Dec 2026) · docs/internal/proofs.md">
     <H>57 real bugs, found by proving the code.</H>
     <Lead maxWidth={1640}>
       Two days, 26 crates, 97 proved areas. <A>42 of the 57</A> surfaced only because a proof refused to go through. Every one is fixed, with a test.
@@ -1962,7 +2068,7 @@ const VerusResults: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AGENTS — the agent writes, the nets decide
+// AGENTS — the agent writes, the layers decide
 // ─────────────────────────────────────────────────────────────────────────────
 const PNode = ({ icon, title, sub, solid, delay, w = 300 }: { icon: IconName; title: string; sub: string; solid?: boolean; delay: number; w?: number }) => (
   <div {...rise(delay)} style={{ ...rise(delay).style, width: w, padding: '24px 26px', borderRadius: 18, border: `1.5px solid ${solid ? BLUE : C.line2}`, background: solid ? BLUE : '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1987,22 +2093,23 @@ const PArrow = ({ delay }: { delay: number }) => (
 );
 
 const Agents: Page = () => (
-  <Frame chapter={['07', 'agentic development']} source="opentide/.agents/skills/orchestration · steward · review-checklist · epic #790 (Unified Core)">
-    <H>The agent writes. The nets decide.</H>
+  <Frame chapter={['08', 'agentic development']} source="opentide/.agents/skills/orchestration · steward · review-checklist · epic #790 (Unified Core)">
+    <H>The agent writes. The layers decide.</H>
     <Lead maxWidth={1620}>Agents open most of our changes. No agent can merge past a red check, and no agent may weaken one.</Lead>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 44 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 20 }}>
       <PNode icon="agent" title="Builder agent" sub="writes the change and its tests" delay={100} w={300} />
       <PArrow delay={250} />
       <PNode icon="eye" title="Skeptic agent" sub="a second agent that did not write it tries to break it" delay={350} w={340} />
       <PArrow delay={500} />
       <div {...rise(600)} style={{ ...rise(600).style, width: 380, padding: '16px 14px', borderRadius: 18, border: `1.5px solid ${C.line2}`, display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted, padding: '0 14px 8px' }}>the six nets</span>
+        <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted, padding: '0 14px 8px' }}>the seven layers</span>
         <GateChip n={1} name="Safe Rust, strict lints" />
         <GateChip n={2} name="Tests and coverage gate" />
         <GateChip n={3} name="Mutation testing" />
         <GateChip n={4} name="Fuzzing" />
-        <GateChip n={5} name="Nightly heavy checks" />
-        <GateChip n={6} name="Proofs re-checked" />
+        <GateChip n={5} name="Speed and size budgets" />
+        <GateChip n={6} name="Nightly heavy checks" />
+        <GateChip n={7} name="Proofs re-checked" />
       </div>
       <PArrow delay={750} />
       <PNode icon="merge" title="Merge" sub="a person owns every release" solid delay={850} w={250} />
@@ -2036,7 +2143,7 @@ const Close: Page = () => (
       <h2 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 120, lineHeight: 1, letterSpacing: '-0.05em', color: INK }}>
         Agents write the code.
         <br />
-        <span style={{ color: ACC }}>Six nets keep it right.</span>
+        <span style={{ color: ACC }}>Seven layers keep it right.</span>
       </h2>
       <div style={{ display: 'flex', gap: 48, marginTop: 56 }}>
         <CloseLink icon="globe">opentide.org</CloseLink>
@@ -2181,30 +2288,47 @@ const Growth: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 01 (cont.) — the move from Python to one Rust core
+// LAYER 1 (cont.) — the move from Python to one Rust core
 // ─────────────────────────────────────────────────────────────────────────────
-const MIG: { d: string; rust: number; py: number }[] = [
-  { d: '30 Sep', rust: 13, py: 79 },
-  { d: '15 Oct', rust: 13, py: 85 },
-  { d: '31 Oct', rust: 45, py: 171 },
-  { d: '7 Nov', rust: 66, py: 192 },
-  { d: '15 Nov', rust: 405, py: 17 },
-  { d: '22 Nov', rust: 478, py: 19 },
-  { d: '30 Nov', rust: 561, py: 21 },
-  { d: '5 Dec', rust: 708, py: 23 },
+// Rounded to thousands from metrics/code_size.csv (rust_loc, python_loc, total_loc); `tot` is total_loc / 1000.
+const MIG: { d: string; rust: number; py: number; tot: number }[] = [
+  { d: '30 Sep', rust: 13, py: 79, tot: 92 },
+  { d: '15 Oct', rust: 13, py: 85, tot: 99 },
+  { d: '31 Oct', rust: 45, py: 171, tot: 216 },
+  { d: '7 Nov', rust: 66, py: 192, tot: 258 },
+  { d: '15 Nov', rust: 405, py: 17, tot: 422 },
+  { d: '22 Nov', rust: 478, py: 19, tot: 497 },
+  { d: '30 Nov', rust: 561, py: 21, tot: 583 },
+  { d: '5 Dec', rust: 708, py: 23, tot: 731 },
 ];
-const MIG_H = 440;
+const MIG_H = 420;
 const MIG_MAX = 740;
+const MIG_MIN_LABEL = 34;
 
 const MigBar = ({ i }: { i: number }) => {
   const m = MIG[i];
   const hr = (m.rust / MIG_MAX) * MIG_H;
   const hp = (m.py / MIG_MAX) * MIG_H;
+  const delay = `${150 + i * 110 + 350}ms`;
+  const inner = { position: 'absolute' as const, left: 0, right: 0, textAlign: 'center' as const, fontFamily: MONO, fontSize: 19, fontWeight: 650, lineHeight: 1 };
   return (
-    <div style={{ width: 92, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: MIG_H + 40 }}>
-      <div className="ot ot-bar" style={{ animationDelay: `${150 + i * 110}ms`, width: 72, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ height: hp, background: `repeating-linear-gradient(135deg, ${C.subtle} 0 6px, #FFFFFF 6px 11px)`, border: `1px solid ${C.subtle}`, boxSizing: 'border-box', borderRadius: hr < 2 ? '6px 6px 0 0' : '6px 6px 0 0' }} />
-        <div style={{ height: hr, background: BLUE }} />
+    <div style={{ width: 92, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: MIG_H + 90 }}>
+      <div style={{ position: 'relative', width: 72, display: 'flex', flexDirection: 'column' }}>
+        <div className="ot ot-bar" style={{ animationDelay: `${150 + i * 110}ms`, width: 72, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ height: hp, background: `repeating-linear-gradient(135deg, ${C.subtle} 0 6px, #FFFFFF 6px 11px)`, border: `1px solid ${C.subtle}`, boxSizing: 'border-box', borderRadius: '6px 6px 0 0' }} />
+          <div style={{ height: hr, background: BLUE }} />
+        </div>
+        <div className="ot ot-fade" style={{ animationDelay: delay, position: 'absolute', inset: 0 }}>
+          <span style={{ position: 'absolute', left: -14, right: -14, bottom: hp + hr + 10, textAlign: 'center', fontSize: 30, fontWeight: 740, letterSpacing: '-0.03em', color: INK, whiteSpace: 'nowrap' }}>{m.tot}k</span>
+          {hp >= MIG_MIN_LABEL && (
+            <span style={{ ...inner, top: (hp - 19) / 2 }}>
+              <span style={{ background: '#FFFFFF', color: C.muted, padding: '2px 6px', borderRadius: 4 }}>{m.py}k</span>
+            </span>
+          )}
+          {hr >= MIG_MIN_LABEL && (
+            <span style={{ ...inner, top: hp + (hr - 19) / 2, color: '#FFFFFF' }}>{m.rust}k</span>
+          )}
+        </div>
       </div>
       <span style={{ marginTop: 12, fontFamily: MONO, fontSize: 17, color: C.muted, whiteSpace: 'nowrap' }}>{m.d}</span>
     </div>
@@ -2255,7 +2379,7 @@ const Migration: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 02 — tests and coverage
+// LAYER 2 — tests and coverage
 // ─────────────────────────────────────────────────────────────────────────────
 const CV_COLS = 44;
 const CV_ROWS = 18;
@@ -2288,7 +2412,7 @@ const CovMap = () => {
 };
 
 const Coverage: Page = () => (
-  <Frame chapter={['02', 'tests']} source="opentide/xtask/coverage.toml · .github/workflows/coverage.yml · pyproject.toml fail_under · crates/**/tests">
+  <Frame chapter={['02', 'tests and coverage']} source="opentide/xtask/coverage.toml · .github/workflows/coverage.yml · pyproject.toml fail_under · crates/**/tests">
     <NetTag n={2} name="tests and coverage" />
     <H>Every line runs under a test.</H>
     <Lead maxWidth={1560}>Thousands of automated tests run on every change. If a part of the code slips below its coverage floor, the change cannot merge.</Lead>
@@ -2321,7 +2445,7 @@ const Coverage: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 05 — the nightly: heavy checks while the team sleeps
+// LAYER 6 — the nightly: heavy checks while the team sleeps
 // ─────────────────────────────────────────────────────────────────────────────
 const NX0 = 430; // px where 01:00 sits
 const NPX = 132; // px per hour
@@ -2336,8 +2460,8 @@ const NJob = ({ row, name, from, to, delay, tone, net }: { row: number; name: st
 );
 
 const Nightly: Page = () => (
-  <Frame chapter={['05', 'the nightly']} source="opentide/.github/workflows/nightly.yml (from ci.yml, 01:11 UTC) · engine-fuzz.yml · coverage.yml · bench.yml · oracle.yml">
-    <NetTag n={5} name="nightly heavy checks" />
+  <Frame chapter={['06', 'nightly checks']} source="opentide/.github/workflows/nightly.yml (from ci.yml, 01:11 UTC) · engine-fuzz.yml · coverage.yml · bench.yml · oracle.yml">
+    <NetTag n={6} name="nightly heavy checks" />
     <H>While the team sleeps, 99 jobs go hunting.</H>
     <Lead maxWidth={1560}>The checks too slow for every change run every night, on every operating system. By morning their findings are issues, and agents are fixing them.</Lead>
     <div style={{ position: 'relative', marginTop: 'auto', height: 500 }}>
@@ -2354,13 +2478,13 @@ const Nightly: Page = () => (
       <div style={{ position: 'absolute', left: nx(7), top: 34, bottom: 0, borderLeft: `1px solid ${C.line}` }} />
       <div style={{ position: 'absolute', left: nx(9), top: 34, bottom: 0, borderLeft: `1px solid ${C.line}` }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 52 }}>
-        <NJob row={0} name="All tests on macOS and Windows" from={1.2} to={1.9} delay={150} net="net 02 · tests" />
-        <NJob row={1} name="Coverage floor of every crate" from={1.2} to={2.0} delay={230} net="net 02 · coverage" />
-        <NJob row={2} name="Budgets: time, memory, drift" from={1.2} to={1.8} delay={310} net="budgets · next page" />
+        <NJob row={0} name="All tests on macOS and Windows" from={1.2} to={1.9} delay={150} net="layer: tests" />
+        <NJob row={1} name="Coverage floor of every crate" from={1.2} to={2.0} delay={230} net="layer: tests and coverage" />
+        <NJob row={2} name="Budgets: time, memory, drift" from={1.2} to={1.8} delay={310} net="layer: budgets" />
         <NJob row={3} name="Against the vendors' own parsers" from={1.2} to={2.1} delay={390} net="same answer as the vendor" />
         <NJob row={4} name="10,000 editor sessions replayed" from={1.3} to={2.0} delay={470} net="language server" />
-        <NJob row={5} name="Fuzzing: 42 targets" from={1.3} to={2.6} delay={550} net="net 04 · fuzzing · 10 min a target" />
-        <NJob row={6} name="Mutation testing, 12 machines" from={1.4} to={3.9} delay={630} net="net 03 · mutants" />
+        <NJob row={5} name="Fuzzing: 42 targets" from={1.3} to={2.6} delay={550} net="layer: fuzzing · 10 min a target" />
+        <NJob row={6} name="Mutation testing, 12 machines" from={1.4} to={3.9} delay={630} net="layer: mutation testing" />
         <NJob row={7} name="Findings fixed by agents" from={7} to={9.25} delay={1100} tone="ok" />
       </div>
       <span className="ot ot-fade" style={{ animationDelay: '1500ms', position: 'absolute', right: 0, top: 52 + 7 * 50 - 40, fontFamily: MONO, fontSize: 18, color: C.green }}>
@@ -2384,22 +2508,22 @@ const Tile = ({ value, label, net, delay }: { value: ReactNode; label: string; n
 
 const Numbers: Page = () => (
   <Frame chapter={['08', 'by the numbers']} source="opentide repository, 5 Dec 2026 · CHANGELOG.md · nightly run 47460346599 · Verus epics #2587, #2710">
-    <H>Six nets, by the numbers.</H>
+    <H>Seven layers, by the numbers.</H>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', columnGap: 56, rowGap: 96, marginTop: 84 }}>
-      <Tile net="01 · safe rust" value="0" label="lines of unsafe code" delay={100} />
-      <Tile net="01 · the move to rust" value="255" label="bugs fixed on the way" delay={180} />
-      <Tile net="02 · tests" value="7,808" label="automated tests on every change" delay={260} />
-      <Tile net="03 · mutation" value="1,047" label="test blind spots found and closed" delay={340} />
-      <Tile net="04 · fuzzing" value="500M" label="hostile inputs every night" delay={420} />
-      <Tile net="05 · nightly" value="99" label="heavy jobs, every night" delay={500} />
-      <Tile net="06 · proof" value="2,047" label="proved guarantees in the code" delay={580} />
-      <Tile net="06 · proof" value="57" label="real bugs found by proving" delay={660} />
+      <Tile net="safe rust" value="0" label="lines of unsafe code" delay={100} />
+      <Tile net="tests" value="7,808" label="automated tests on every change" delay={180} />
+      <Tile net="mutation testing" value="1,047" label="test blind spots found and closed" delay={260} />
+      <Tile net="fuzzing" value="500M" label="hostile inputs every night" delay={340} />
+      <Tile net="budgets" value="± 3%" label="CPU instructions allowed per change" delay={420} />
+      <Tile net="nightly checks" value="99" label="heavy jobs, every night" delay={500} />
+      <Tile net="formal proof" value="2,047" label="proved guarantees in the code" delay={580} />
+      <Tile net="formal proof" value="57" label="real bugs found by proving" delay={660} />
     </div>
   </Frame>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 01 (deeper) — why safe Rust is sound: seven design decisions, one illustration each
+// LAYER 1 (deeper) — why safe Rust is sound: seven design decisions, one illustration each
 // ─────────────────────────────────────────────────────────────────────────────
 const IW = 356; // illustration width
 const IH = 120; // illustration height
@@ -2691,81 +2815,110 @@ match s {
 );
 
 // Data, not class hierarchies.
-const OBox = ({ x, y, w, label, bad }: { x: number; y: number; w: number; label: string; bad?: boolean }) => (
-  <div style={{ position: 'absolute', left: x, top: y, width: w, height: 56, borderRadius: 10, border: `1.5px solid ${bad ? C.redLine : C.line2}`, background: bad ? C.redSoft : '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 17, color: bad ? C.red : C.muted, whiteSpace: 'nowrap' }}>
+const OBox = ({ x, y, w, label, bad, h = 34 }: { x: number; y: number; w: number; label: string; bad?: boolean; h?: number }) => (
+  <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 8, border: `1.5px solid ${bad ? C.redLine : C.line2}`, background: bad ? C.redSoft : '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 14, color: bad ? C.red : C.muted, whiteSpace: 'nowrap' }}>
     {label}
   </div>
 );
 
-const DStep = ({ x, name, delay }: { x: number; name: string; delay: number }) => (
-  <div className="ot ot-pop" style={{ animationDelay: `${delay}ms`, position: 'absolute', left: x, top: 222, width: 150, height: 64, borderRadius: 12, background: BLUE, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 19, fontWeight: 600 }}>
-    {name}
+// One function between two pieces of data: its name over an arrow.
+const DStep = ({ name, delay }: { name: string; delay: number }) => (
+  <div className="ot ot-fade" style={{ animationDelay: `${delay}ms`, width: 150, flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, paddingTop: 58 }}>
+    <span style={{ fontFamily: MONO, fontSize: 22, fontWeight: 600, color: ACC }}>{name}</span>
+    <svg width={130} height={20}>
+      <path d="M2 10 L118 10 M108 2 L120 10 L108 18" stroke={BLUE} strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   </div>
 );
 
+// One value, as plain data.
+const DCard = ({ tag, lines, delay }: { tag: string; lines: string[]; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, minWidth: 0, borderRadius: 14, border: `1.5px solid ${C.line2}`, background: '#FFFFFF', overflow: 'hidden' }}>
+    <div style={{ padding: '8px 16px', background: C.blueSoft, borderBottom: `1px solid ${C.line2}`, fontFamily: MONO, fontSize: 18, color: ACC }}>{tag}</div>
+    <div style={{ padding: '14px 16px', fontFamily: MONO, fontSize: 19, lineHeight: 1.5, color: INK, whiteSpace: 'pre', height: 110, boxSizing: 'border-box' }}>{lines.join('\n')}</div>
+  </div>
+);
+
+const ENGINES = ['KQL', 'SPL', 'ES|QL', 'EQL', 'Kibana KQL', 'Lucene', 'Falco', 'CQL', 'YARA', 'YARA-L', 'Exabeam', 'Datadog'];
+
 const DataNotObjects: Page = () => (
-  <Frame chapter={['01', 'safe rust']} source="opentide/crates/AGENTS.md (engines are I/O-free) · xtask/layers.toml (crates depend only downward) · cargo xtask check-layers">
-    <H>Plain data, small steps. No class trees.</H>
-    <Lead maxWidth={1640}>Object-oriented code hides behaviour in deep inheritance trees. opentide keeps data plain and the steps over it small and separate.</Lead>
-    <div style={{ display: 'flex', gap: 80, marginTop: 44 }}>
-      <div style={{ width: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-          <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: C.subtle }}>Class hierarchy</span>
-          <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>illustrative</span>
-        </div>
-        <div style={{ position: 'relative', height: 330 }}>
-          <svg width={760} height={330} style={{ position: 'absolute', inset: 0 }}>
-            <path d="M380 56 L190 112 M380 56 L570 112 M190 168 L95 224 M190 168 L285 224 M570 168 L475 224 M570 168 L665 224" stroke={C.line2} strokeWidth={2} fill="none" />
-          </svg>
-          <OBox x={270} y={0} w={220} label="BaseRule" bad />
-          <OBox x={80} y={112} w={220} label="ScheduledRule" />
-          <OBox x={460} y={112} w={220} label="StreamingRule" />
-          <OBox x={0} y={224} w={190} label="SentinelRule" bad />
-          <OBox x={200} y={224} w={170} label="SplunkRule" bad />
-          <OBox x={390} y={224} w={170} label="ElasticRule" bad />
-          <OBox x={580} y={224} w={180} label="DefenderRule" bad />
+  <Frame chapter={['01', 'safe rust']} source="opentide/crates/AGENTS.md (I/O-free engines) · opentide-highlight/src/engine.rs (QueryEngine, 12 impls) · flow values and tree illustrative">
+    <H>Plain data, small steps. Shared behaviour in small traits.</H>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, marginTop: 28 }}>
+      <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: ACC }}>Data flows through small functions</span>
+      <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>illustrative values</span>
+    </div>
+    <div style={{ display: 'flex', alignItems: 'stretch', marginTop: 14 }}>
+      <DCard tag="text" delay={100} lines={['SecurityEvent', '| where EventID == 4625']} />
+      <DStep name="parse" delay={350} />
+      <DCard tag="syntax tree" delay={250} lines={['Query', ' └ Where', '    └ EventID == 4625']} />
+      <DStep name="analyze" delay={500} />
+      <DCard tag="findings" delay={400} lines={['warning, line 2:', 'no time filter']} />
+      <DStep name="compile" delay={650} />
+      <DCard tag="platform payload" delay={550} lines={['{ "kind": "Scheduled",', '  "query": "…" }']} />
+    </div>
+    <div {...fade(700)} style={{ ...fade(700).style, marginTop: 14, fontSize: 24, color: C.muted, lineHeight: 1.4 }}>
+      Data in, data out. No hidden state, and <A>no file or network access in the engine</A>, so each step can be tested alone, and proved.
+    </div>
+    <div style={{ display: 'flex', gap: 56, marginTop: 30 }}>
+      <div style={{ width: 860, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: ACC }}>Traits: one small promise per type</span>
+        <div {...fade(800)} style={{ ...fade(800).style }}>
+          <Code
+            lang="rust"
+            size={17}
+            lh={1.45}
+            tag="excerpt"
+            title="opentide-highlight"
+            code={`pub trait QueryEngine: Sync {
+    fn language(&self) -> LanguageId;
+    fn analyze_for(&self, source: &str, setting: &Setting<'_>) -> AnalyzeResult;
+    fn analyze(&self, source: &str) -> AnalyzeResult { … }
+}
+
+// in each language crate: opentide-kql, opentide-spl, …
+impl opentide_highlight::QueryEngine for Engine { … }`}
+          />
         </div>
         <span style={{ fontSize: 24, lineHeight: 1.4, color: C.muted }}>
-          Change the parent and children far away break. Every object carries hidden state, so a test has to rebuild the whole tree.
+          Shared behaviour is a trait each type <A>implements</A>, not a parent it inherits.
         </span>
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-          <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: ACC }}>Data-oriented</span>
-          <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>how opentide is built · simplified</span>
+        <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: INK }}>Twelve engines plug into it</span>
+        <div {...fade(900)} style={{ ...fade(900).style, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+          {ENGINES.map((e) => (
+            <div key={e} style={{ height: 46, borderRadius: 10, border: `1.5px solid ${BLUE}`, background: C.blueSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 18, fontWeight: 600, color: ACC, whiteSpace: 'nowrap' }}>{e}</div>
+          ))}
         </div>
-        <div style={{ position: 'relative', height: 330 }}>
-          <div {...fade(150)} style={{ ...fade(150).style, position: 'absolute', left: 0, top: 0, width: 520 }}>
-            <Code
-              lang="rust"
-              size={18}
-              lh={1.45}
-              code={`struct Rule {
-    id: Uuid,
-    platform: Platform,
-    query: String,
-    status: Status,
-}`}
-            />
-          </div>
-          <svg width={840} height={330} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            <path className="ot ot-draw" pathLength={1} d="M40 200 L40 254 L800 254" stroke={BLUE} strokeWidth={2.5} fill="none" style={{ animationDelay: '300ms' }} />
-          </svg>
-          <DStep x={70} name="parse" delay={500} />
-          <DStep x={260} name="validate" delay={650} />
-          <DStep x={450} name="compile" delay={800} />
-          <DStep x={640} name="deploy" delay={950} />
-        </div>
-        <span style={{ fontSize: 24, lineHeight: 1.4, color: C.muted }}>
-          Each step takes data in and gives data out. The engine does no I/O at all, so every step can be <A>tested alone, and proved</A>.
+        <span style={{ fontSize: 22, lineHeight: 1.4, color: C.muted }}>
+          Same question to each: <M>analyze(source)</M>. A registry holds them all.
         </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 4, paddingTop: 12, borderTop: `1px solid ${C.line2}` }}>
+          <div style={{ position: 'relative', width: 330, height: 120, flex: '0 0 auto' }}>
+            <svg width={330} height={120} style={{ position: 'absolute', inset: 0 }}>
+              <path d="M165 34 L85 43 M165 34 L245 43 M85 77 L41 86 M85 77 L125 86 M245 77 L205 86 M245 77 L289 86" stroke={C.line2} strokeWidth={2} fill="none" />
+            </svg>
+            <OBox x={115} y={0} w={100} label="BaseRule" bad />
+            <OBox x={25} y={43} w={120} label="Scheduled" />
+            <OBox x={185} y={43} w={120} label="Streaming" />
+            <OBox x={0} y={86} w={80} label="Sentinel" bad />
+            <OBox x={86} y={86} w={78} label="Splunk" bad />
+            <OBox x={170} y={86} w={78} label="Elastic" bad />
+            <OBox x={252} y={86} w={78} label="Defender" bad />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontFamily: MONO, fontSize: 17, color: C.dim }}>inheritance · illustrative</span>
+            <span style={{ fontSize: 22, lineHeight: 1.35, color: C.muted }}>Change the parent, far-away children break.</span>
+          </div>
+        </div>
       </div>
     </div>
   </Frame>
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 06 (deeper) — what a proof says, and how Verus checks it
+// LAYER 7 (deeper) — what a proof says, and how Verus checks it
 // ─────────────────────────────────────────────────────────────────────────────
 const Callout = ({ top, tag, children, delay }: { top: number; tag: string; children: ReactNode; delay: number }) => (
   <div {...rise(delay)} style={{ ...rise(delay).style, position: 'absolute', left: 0, top, width: 560, display: 'flex', gap: 18 }}>
@@ -2778,7 +2931,7 @@ const Callout = ({ top, tag, children, delay }: { top: number; tag: string; chil
 );
 
 const VerusPromise: Page = () => (
-  <Frame chapter={['06', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (scrub, #2632) · used by the redactor, opentide share, connectors and recordings">
+  <Frame chapter={['07', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (scrub, #2632) · used by the redactor, opentide share, connectors and recordings">
     <H>A promise, written next to the code.</H>
     <Lead maxWidth={1640}>
       Every log, report and recording opentide writes passes through one function that hides secrets. Its contract says what it must do <A>for every possible input</A>.
@@ -2847,7 +3000,7 @@ const Legend = ({ word, children, delay }: { word: string; children: ReactNode; 
 );
 
 const VerusHow: Page = () => (
-  <Frame chapter={['06', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (matches_here) · .agents/skills/verus · docs/internal/proofs.md · cargo xtask verify">
+  <Frame chapter={['07', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (matches_here) · .agents/skills/verus · docs/internal/proofs.md · cargo xtask verify">
     <H>How Verus checks a proof.</H>
     <div style={{ display: 'flex', alignItems: 'stretch', gap: 14, marginTop: 34 }}>
       <VStage n="1" icon="doc" title="Code + contract" sub="Rust, with what it promises" delay={100} />
@@ -2906,7 +3059,7 @@ fn matches_here(s: &[u8], pat: &[u8], i: usize) -> (r: bool)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 03 (deeper) — what a planted bug looks like: three real mutants
+// LAYER 3 (deeper) — what a planted bug looks like: three real mutants
 // ─────────────────────────────────────────────────────────────────────────────
 type DLine = { t: string; k?: 'was' | 'mut' | 'ctx' };
 const DiffBox = ({ lines }: { lines: DLine[] }) => (
@@ -2914,9 +3067,9 @@ const DiffBox = ({ lines }: { lines: DLine[] }) => (
     {lines.map((l, i) => (
       <div key={i} style={{ display: 'flex', background: l.k === 'mut' ? C.redSoft : 'transparent' }}>
         <span style={{ width: 92, flex: '0 0 auto', paddingLeft: 18, fontSize: 15, lineHeight: '32px', color: l.k === 'mut' ? C.red : C.dim }}>{l.k === 'mut' ? 'mutant' : l.k === 'was' ? 'code' : ''}</span>
-        <span style={{ color: l.k === 'mut' ? C.red : l.k === 'ctx' ? C.dim : INK, fontWeight: l.k === 'mut' ? 600 : 400 }}>
+        <span style={{ color: INK, opacity: l.k === 'ctx' ? 0.72 : 1 }}>
           {l.t.match(/^ */)?.[0]}
-          <span style={{ textDecoration: l.k === 'was' ? `line-through ${C.redLine}` : 'none' }}>{l.t.trimStart()}</span>
+          <span style={{ textDecoration: l.k === 'was' ? `line-through ${C.redLine}` : 'none' }}>{tokenize(l.t.trimStart(), 'rust', TONE.paper, INK, `d${i}`)}</span>
         </span>
       </div>
     ))}
@@ -2994,7 +3147,7 @@ const MutationDiffs: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 05 (deeper) — budgets: slow or bloated code fails like wrong code
+// LAYER 5 — budgets: slow or bloated code fails like wrong code
 // ─────────────────────────────────────────────────────────────────────────────
 const B_W = 600; // px for 100% of the budget
 const BudgetBar = ({ label, pct, tone, chip, delay }: { label: string; pct: number; tone: 'base' | 'ok' | 'bad'; chip?: string; delay: number }) => (
@@ -3058,60 +3211,90 @@ const Budgets: Page = () => (
 // ─────────────────────────────────────────────────────────────────────────────
 // SPEED OVER TIME — Python to Rust, and every release since (from the changelog)
 // ─────────────────────────────────────────────────────────────────────────────
-const SP_W = 560; // px for the Python value
+const SP_W = 250; // px for the Python value
 const SpeedPair = ({ what, py, rs, pyV, rsV, x, delay }: { what: string; py: string; rs: string; pyV: number; rsV: number; x: string; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', gap: 10, padding: '18px 0', borderTop: `1px solid ${C.line}` }}>
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, display: 'flex', flexDirection: 'column', gap: 8, padding: '16px 0 0', borderTop: `2px solid ${BLUE}` }}>
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-      <span style={{ fontSize: 27, fontWeight: 650, color: INK, letterSpacing: '-0.015em' }}>{what}</span>
-      <span style={{ fontSize: 34, fontWeight: 760, color: ACC, letterSpacing: '-0.03em' }}>{x}</span>
+      <span style={{ fontSize: 24, fontWeight: 650, color: INK, letterSpacing: '-0.015em' }}>{what}</span>
+      <span style={{ fontSize: 44, fontWeight: 760, color: ACC, letterSpacing: '-0.03em', lineHeight: 1 }}>{x}</span>
     </div>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-      <span style={{ width: 70, fontFamily: MONO, fontSize: 16, color: C.dim }}>python</span>
-      <div className="ot ot-grow" style={{ animationDelay: `${delay + 150}ms`, width: SP_W, height: 20, borderRadius: 5, background: C.tint, border: `1px solid ${C.line2}` }} />
-      <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted, whiteSpace: 'nowrap' }}>{py}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span style={{ width: 58, fontFamily: MONO, fontSize: 15, color: C.dim }}>python</span>
+      <div className="ot ot-grow" style={{ animationDelay: `${delay + 150}ms`, width: SP_W, height: 14, borderRadius: 4, background: C.tint, border: `1px solid ${C.line2}` }} />
+      <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted, whiteSpace: 'nowrap' }}>{py}</span>
     </div>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-      <span style={{ width: 70, fontFamily: MONO, fontSize: 16, color: ACC }}>rust</span>
-      <div className="ot ot-grow" style={{ animationDelay: `${delay + 450}ms`, width: Math.max(8, (SP_W * rsV) / pyV), height: 20, borderRadius: 5, background: BLUE }} />
-      <span style={{ fontFamily: MONO, fontSize: 18, color: ACC, fontWeight: 600, whiteSpace: 'nowrap' }}>{rs}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span style={{ width: 58, fontFamily: MONO, fontSize: 15, color: ACC }}>rust</span>
+      <div className="ot ot-grow" style={{ animationDelay: `${delay + 450}ms`, width: Math.max(6, (SP_W * rsV) / pyV), height: 14, borderRadius: 4, background: BLUE }} />
+      <span style={{ fontFamily: MONO, fontSize: 17, color: ACC, fontWeight: 600, whiteSpace: 'nowrap' }}>{rs}</span>
     </div>
   </div>
 );
 
-const Release = ({ date, ver, era, text, delay, last }: { date: string; ver: string; era: 'python' | 'rust'; text: ReactNode; delay: number; last?: boolean }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', gap: 22, position: 'relative', paddingBottom: last ? 0 : 20 }}>
-    <div style={{ position: 'relative', width: 22, flex: '0 0 auto' }}>
-      <div style={{ position: 'absolute', left: 4, top: 8, width: 14, height: 14, borderRadius: 999, background: era === 'rust' ? BLUE : '#FFFFFF', border: `2.5px solid ${BLUE}` }} />
-      {!last && <div style={{ position: 'absolute', left: 10, top: 26, bottom: -8, borderLeft: `2px solid ${C.line2}` }} />}
+// One measured gain: big multiplier, what it was, before → after.
+const Release = ({ x, what, ba, delay, ver }: { x: string; what: string; ba: string; delay: number; ver?: string }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 16, padding: '9px 0', borderTop: `1px solid ${C.line}` }}>
+    <span style={{ width: 128, flex: '0 0 auto', fontSize: 40, fontWeight: 760, color: ACC, letterSpacing: '-0.03em', lineHeight: 1, textAlign: 'right' }}>{x}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span style={{ fontSize: 21, fontWeight: 600, color: INK, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{what}</span>
+      <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted, whiteSpace: 'nowrap' }}>{ba}{ver ? ` · ${ver}` : ''}</span>
     </div>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <span style={{ fontFamily: MONO, fontSize: 17, color: era === 'rust' ? ACC : C.muted }}>
-        {date} · {ver} · {era}
-      </span>
-      <span style={{ fontSize: 23, lineHeight: 1.35, color: INK, letterSpacing: '-0.01em' }}>{text}</span>
+  </div>
+);
+
+// A release marker on the axis, with its gains stacked below.
+const TimeMark = ({ date, ver, era, delay, children }: { date: string; ver: string; era: 'python' | 'rust'; delay: number; children: ReactNode }) => (
+  <div style={{ display: 'flex', flexDirection: 'column' }}>
+    <div {...rise(delay)} style={{ ...rise(delay).style, position: 'relative', height: 62, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', paddingBottom: 14 }}>
+      <span style={{ fontFamily: MONO, fontSize: 19, color: era === 'rust' ? ACC : C.muted, fontWeight: 600 }}>{date} · {ver}</span>
+      <div style={{ position: 'absolute', left: 0, bottom: -8, width: 16, height: 16, borderRadius: 999, background: era === 'rust' ? BLUE : '#FFFFFF', border: `3px solid ${BLUE}`, zIndex: 2 }} />
     </div>
+    <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column' }}>{children}</div>
   </div>
 );
 
 const SpeedOverTime: Page = () => (
-  <Frame chapter={['05', 'speed over time']} source="opentide/CHANGELOG.md (0.14.0, 0.18.0, 1.0.0, 1.2.0) · Python figures: tests/bench/budgets.toml, the 0.23.0 baseline on CI's runner">
+  <Frame chapter={['05', 'speed over time']} source="opentide/CHANGELOG.md (0.14.0, 0.14.1, 0.18.0, 0.21.0, 1.0.0, 1.2.0) · Python figures: tests/bench/budgets.toml, the 0.23.0 baseline on CI's runner">
     <div style={{ fontFamily: MONO, fontSize: 21, color: ACC, fontWeight: 600, marginBottom: 22 }}>the result of the budgets</div>
     <H>Faster every release, not just once.</H>
-    <Lead maxWidth={1680}>Rust was a step change. Before and since, each release took time off somewhere, and the budgets keep every gain.</Lead>
-    <div style={{ display: 'flex', gap: 80, marginTop: 'auto' }}>
-      <div style={{ width: 860, flex: '0 0 auto', display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, marginBottom: 6 }}>python → rust · the same 1,100-object workspace</span>
-        <SpeedPair what="Check the whole workspace" py="2.7 s" rs="0.43 s" pyV={2.73} rsV={0.43} x="6×" delay={200} />
-        <SpeedPair what="Memory for that check" py="190 MiB" rs="50 MiB" pyV={190} rsV={50} x="3.8×" delay={400} />
-        <SpeedPair what="Write its documentation" py="11.6 s" rs="0.5 s" pyV={11.6} rsV={0.5} x="23×" delay={600} />
+    <Lead maxWidth={1680}>Rust was one step change. Before and since, nearly every release took time off somewhere.</Lead>
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
+      <span style={{ fontFamily: MONO, fontSize: 17, color: C.dim, marginBottom: 10 }}>python → rust, 1.0 · the same 1,100-object workspace</span>
+      <div style={{ display: 'flex', gap: 56 }}>
+        <SpeedPair what="Check it all" py="2.7 s" rs="0.43 s" pyV={2.73} rsV={0.43} x="6×" delay={150} />
+        <SpeedPair what="Memory for that" py="190 MiB" rs="50 MiB" pyV={190} rsV={50} x="3.8×" delay={250} />
+        <SpeedPair what="Write its docs" py="11.6 s" rs="0.5 s" pyV={11.6} rsV={0.5} x="23×" delay={350} />
       </div>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, marginBottom: 18 }}>and release after release</span>
-        <Release date="14 Oct" ver="0.14" era="python" text={<>Docs and exports <b>68× faster</b>: a job that ran past an hour.</>} delay={500} />
-        <Release date="27 Oct" ver="0.18" era="python" text={<>Start-up from 1 s to <b>30 ms</b>; checks 3–4× faster.</>} delay={650} />
-        <Release date="25 Nov" ver="1.0" era="rust" text={<>A short KQL query checked in <b>9 µs</b>, not 292 µs.</>} delay={800} />
-        <Release date="25 Nov" ver="1.0" era="rust" text={<>A huge YARA rule: 2.7 s and 7 GB → <b>0.03 s</b>.</>} delay={950} />
-        <Release date="3 Dec" ver="1.2" era="rust" last text={<>Typing in a 5,000-rule workspace: 48 → <b>29 ms</b>.</>} delay={1100} />
+      <div style={{ position: 'relative', marginTop: 28 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,0.98fr) minmax(0,1.4fr) minmax(0,1.4fr)', columnGap: 28 }}>
+          <div {...rise(450)} style={{ ...rise(450).style, gridColumn: '1 / 4', height: 30, borderRadius: 6, background: C.tint, border: `1px solid ${C.line2}`, display: 'flex', alignItems: 'center', paddingLeft: 14, fontFamily: MONO, fontSize: 16, color: C.muted, marginRight: -28 }}>python era · 9 Sep → 25 Nov</div>
+          <div {...rise(450)} style={{ ...rise(450).style, gridColumn: '4 / 6', height: 30, borderRadius: 6, background: BLUE, display: 'flex', alignItems: 'center', paddingLeft: 14, fontFamily: MONO, fontSize: 16, color: '#FFFFFF', fontWeight: 600}}>rust era · 25 Nov → 5 Dec</div>
+        </div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 30 + 62 - 1, borderTop: `2px solid ${C.blueLine}` }} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,0.98fr) minmax(0,1.4fr) minmax(0,1.4fr)', columnGap: 28 }}>
+          <TimeMark date="14 Oct" ver="0.14" era="python" delay={500}>
+            <Release x="68×" what="Docs, exports" ba="1,497 objects" delay={560} />
+            <Release x="700×+" what="265-object docs" ba="722 s → under 1 s" delay={620} />
+          </TimeMark>
+          <TimeMark date="27 Oct" ver="0.18" era="python" delay={680}>
+            <Release x="33×" what="Start-up" ba="1 s → 30 ms" delay={740} />
+            <Release x="3–4×" what="Big check" ba="8–12 → 2–3 s" delay={800} />
+          </TimeMark>
+          <TimeMark date="3 Nov" ver="0.21" era="python" delay={860}>
+            <Release x="69×" what="SPL query" ba="9.6 → 0.14 ms" delay={920} />
+          </TimeMark>
+          <TimeMark date="25 Nov" ver="1.0" era="rust" delay={980}>
+            <Release x="90×" what="A huge YARA rule" ba="2.7 s → 0.03 s" delay={1040} />
+            <Release x="90×" what="Hover, 30 joins" ba="72 → 0.8 s · debug" delay={1100} />
+            <Release x="41×" what="Crafted names" ba="2.06 → 0.05 s" delay={1160} />
+            <Release x="32×" what="Short KQL query" ba="292 → 9 µs" delay={1220} />
+          </TimeMark>
+          <TimeMark date="3 Dec" ver="1.2" era="rust" delay={1280}>
+            <Release x="90×" what="SPL, 8k stages" ba="9 → 0.1 s" delay={1340} />
+            <Release x="84×" what="ES|QL escapes" ba="674 → 8 ms" delay={1400} />
+            <Release x="1.7×" what="Typing, 5k rules" ba="48 → 29 ms" delay={1460} />
+          </TimeMark>
+        </div>
       </div>
     </div>
   </Frame>
@@ -3129,7 +3312,7 @@ export const meta: SlideMeta = {
 export const notes: (string | undefined)[] = [
   // Cover
   `Agents now write most of our code. People ask the obvious question: if a machine writes it that fast, how do you know it's right?
-This talk is the answer. Six safety nets, stacked so that each catches what the one before it missed, and the numbers that show it works.`,
+This talk is the answer. Seven layers of defence, stacked so that each catches what the one before it missed, and the numbers that show it works.`,
   // Speed
   `Start with the pace. In November we merged 1,269 changes, about 42 a day. In the summer it was ten a month.
 That's 55 releases since 9 September, and 1.0 shipped on 25 November.
@@ -3140,16 +3323,12 @@ The red line is bugs reported per ten thousand lines each month: 8.7 in Septembe
 More code usually means more bugs. Here the rate falls while the code grows. And when a bug is reported, the median time to a fix is about eight hours.
 The dashed end is December so far: 17 bug reports in five days, 0.23 per ten thousand lines. It is only five days, so read it as a direction, not a result; most of those 17 were found by our own proof work on the 4th, not by users.
 (Method, if asked: lines of Rust and Python in git, excluding vendored and generated code; issues labelled bug opened each month, December counted the same way from the 1st to the 5th.)`,
-  // Six nets
-  `How we do it. Picture every change falling through six nets. Each one is designed to catch a different kind of mistake, and each catches what the one above it missed.
-Safe Rust stops whole families of bugs at compile time. Tests run every line. Mutation testing checks that the tests actually test. Fuzzing throws garbage at the code. The nightly runs the slow, heavy checks. And formal proof covers every possible input of the core logic.
-One net at a time.`,
-  // Safe Rust
-  `Net one is the language. Microsoft and Google both found that about seventy percent of their serious security bugs are memory errors.
-Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in every crate, and the build enforces it.
-We're in good company: the NSA and CISA urge memory-safe languages, and Android, Windows, Linux, AWS and Cloudflare already ship Rust in some of their most sensitive code.`,
+  // Layers
+  `How we do it. Picture every change falling through seven layers, like water through stacked sieves. Each layer is designed to catch a different kind of mistake, and each catches what the one above it missed.
+Safe Rust stops whole families of bugs at compile time. Tests run every line. Mutation testing checks that the tests actually test. Fuzzing throws garbage at the code. Budgets stop code that got slower or heavier. The nightly runs the slow, heavy checks. And formal proof covers every possible input of the core logic.
+One layer at a time.`,
   // RustDesign
-  `Why is Rust so much sturdier? Because its designers made a series of decisions that turn whole families of mistakes into compile errors.
+  `Layer one is the language. Why is Rust so much sturdier? Because its designers made a series of decisions that turn whole families of mistakes into compile errors.
 Ownership: every value has exactly one owner and is freed exactly once, without a garbage collector. Borrowing: many readers or one writer, never both, and that rule is checked across threads, so data races don't compile.
 There is no null: a value that might be missing is an Option, and the code must say what happens when it's empty. Errors are values, not exceptions flying past you. A match must handle every case. Data is immutable unless the code says otherwise. And behaviour is composed from traits instead of inherited down a class tree.
 Each of these is a review comment the compiler makes on every line, every time. And all seven are checked when the code is built, so they cost nothing when it runs.`,
@@ -3160,17 +3339,22 @@ Middle: two threads add to the same list at once. That's a data race, the hardes
 Right: a new rule status, Deprecated, that one function forgot. The compiler names the missing case.
 And for agents this is gold: an exact message, a line number, often the fix, seconds after the mistake.`,
   // DataNotObjects
-  `The second half of soundness is how we structure the code. Classic object-oriented code builds deep class trees: change the parent, and children far away break, and every object carries hidden state.
-opentide is data-oriented: plain data, like this Rule, flows through small separate steps. Parse, validate, compile, deploy. The engine itself does no input or output at all; that's a rule the build checks, and so is the rule that parts only depend downward.
-Small steps with no hidden state are easy to test on their own, and, as we'll see, possible to prove.`,
+  `The second half of soundness is how we structure the code. Classic object-oriented code builds deep class trees: change the parent, and children far away break, and every object carries hidden state. That small tree at the bottom right is only an illustration.
+opentide is data-oriented. Look at the top: a query is just text. One function turns it into a syntax tree, another into a list of findings, another into the payload a platform wants. Plain data in, plain data out. No hidden state, and the engine itself does no file or network access at all; the build checks that, and it checks that parts only depend downward. Those values are made up to show the shape.
+So each step can be tested alone, and, as we'll see, proved.
+Where several types share behaviour, we use a small trait: a promise a type signs up to. This is the real one for query languages. A query engine can say which language it reads, and analyze some text. Twelve engines implement it, one per language crate: KQL, SPL, the Elastic languages, YARA and the rest. Callers ask them all the same question. They compose; nobody inherits from anybody.`,
+  // Safe Rust
+  `And a bonus from the same choice of language. Microsoft and Google both found that about seventy percent of their serious security bugs are memory errors.
+Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in every crate, and the build enforces it.
+We're in good company: the NSA and CISA urge memory-safe languages, and Android, Windows, Linux, AWS and Cloudflare already ship Rust in some of their most sensitive code.`,
   // Migration
   `In November we moved the whole product from Python to one Rust core. 17 days, done largely by agents.
 The way we did it: old and new ran side by side on 1,660 recorded behaviour cases, and every difference had to be explained. Many of those differences were bugs in the old Python.
 The result: 255 bug fixes shipped in 1.0.0, according to the changelog. 202 thousand lines of Python deleted in one change. The test count went from 778 to almost 4,000 during the move, and it's over 7,000 now.`,
   // Coverage
-  `Net two: tests. Over seven thousand automated tests run on every change, plus nearly two thousand snapshots that compare output exactly.
+  `Layer two: tests. Over seven thousand automated tests run on every change, plus nearly two thousand snapshots that compare output exactly.
 We aim for 95 percent and more of lines covered. Every part of the code has a floor, 90 percent for the core, and a change that drops below it cannot merge. The floors only ever go up.
-But coverage has a blind spot, which is the next net.`,
+But coverage has a blind spot, which is the next layer.`,
   // Mutation idea
   `Coverage tells you a line ran. It doesn't tell you anything checked the result.
 So we test the tests. A tool plants small bugs on purpose: flips a greater-than, deletes a line. Then it runs the whole suite. If a test fails, good. If everything still passes, we have a blind spot.
@@ -3184,25 +3368,27 @@ Each of them built, and every existing test passed. That is a blind spot. By 08:
 Blue: caught. Red: missed. 86.6 percent caught.
 The missed ones became 146 new blind spots in 10 issues. Eight agents worked on them in parallel, and all ten issues were closed by 9:15 in the morning.`,
   // Fuzzing
-  `Net four: fuzzing. A fuzzer feeds the parsers absurd, broken and hostile input, looking for a crash or a hang before an attacker finds one.
+  `Layer four: fuzzing. A fuzzer feeds the parsers absurd, broken and hostile input, looking for a crash or a hang before an attacker finds one.
 The programme runs 42 targets, about half a billion inputs a night, and fuzzes the changed code on every change before merge.
-The interesting part is smart input. We planted a known crash back in. Blind random input missed it after 1.9 million tries. A small generator that writes realistic queries found it in four seconds.`,
-  // Nightly
-  `Net five is the nightly. The checks too slow to run on every change run every night: 99 jobs.
-Every test on macOS and Windows, the coverage floors, the time and memory budgets, comparisons against the vendors' own parsers, ten thousand replayed editor sessions, ten minutes of fuzzing on each of the 42 targets, and mutation testing on twelve machines. Most of the nets you've seen come back here, at full strength.
-By morning, findings are issues, and agents are fixing them before the team has had coffee.`,
+The interesting part is smart input. Look at the top line: random junk is thrown out at the very first character, so it never tests anything deep. The smart generator writes a query that is valid almost everywhere. A real table, a real pipe, a real operator, a real name. Only one part is hostile: a function call with no arguments. Because the structure is valid, it gets deep into the parser, and that is where the crash was.
+That is a real query from a real bug. We put the fix back out and let both methods hunt. Blind random input missed it after 1.9 million tries. A small generator, about sixty lines, found it in four seconds.`,
   // Budgets
-  `Slow code is a defect too, so we treat it like one. Every hot path has a budget: how much work it may do.
+  `Layer five: budgets. Slow code is a defect too, so we treat it like one. Every hot path has a budget: how much work it may do.
 We count work the way an accountant counts money. Not in seconds, which change from one run to the next, but in exact CPU instructions and calls for memory, which don't. The same code does exactly the same work, so a 3 percent slowdown cannot hide in the noise.
 On every change: instructions within 3 percent for each of 13 languages, memory calls within two, and the time each proof takes. Every night: the time and peak memory of 20 commands, the editor's start-up, and slow creep. At each release: the download size of every file.
 True story: names crafted to collide made one query take 24 times longer to read, a way to freeze someone's editor. Fixed to 1.02 times, and a test that counts the work keeps it fixed.`,
   // Speed over time
   `Budgets stop us getting slower. This is what happened at the same time: we kept getting faster.
-On the left, the same workspace of 1,100 objects, the old Python against the Rust core: the whole check six times faster in a quarter of the memory, the documentation twenty-three times faster. Even explaining an error code went from 154 to 30 milliseconds.
-On the right, the changelog. Big gains came before Rust, in Python: docs and exports 68 times faster in October, start-up from a second to 30 milliseconds. Then Rust, and every language checked faster again. And it hasn't stopped: last week's release made typing in a 5,000-rule workspace 40 percent snappier.
-(If asked: Python figures are the 0.23.0 baseline measured on CI's runner; Rust figures are from the 1.0.0 and 1.2.0 changelog entries.)`,
+At the top, the same workspace of 1,100 objects, the old Python against the Rust core: the whole check six times faster in a quarter of the memory, the documentation twenty-three times faster.
+Below is the changelog as a timeline, left to right from October to December. Big gains came before Rust, in Python: documents and exports 68 times faster, start-up from a second to 30 milliseconds, the query checker 69 times faster per query.
+Then Rust, on 25 November, and every language checked faster again: a huge YARA rule ninety times, a crafted query that used to freeze an editor, forty times. And it hasn't stopped. The 1.2 release, two days ago, took more off: odd queries ninety times faster, and typing in a 5,000-rule workspace 40 percent snappier. The point is the row of dates: this happens at every release.
+(If asked: Python figures are the 0.23.0 baseline measured on CI's runner; Rust figures are from the 1.0.0 and 1.2.0 changelog entries. The nested-join hover figure was measured in a debug build.)`,
+  // Nightly
+  `Layer six is the nightly. The checks too slow to run on every change run every night: 99 jobs.
+Every test on macOS and Windows, the coverage floors, the time and memory budgets, comparisons against the vendors' own parsers, ten thousand replayed editor sessions, ten minutes of fuzzing on each of the 42 targets, and mutation testing on twelve machines. Most of the layers you've seen come back here, at full strength.
+By morning, findings are issues, and agents are fixing them before the team has had coffee.`,
   // Verus idea
-  `Net six is the strongest. Tests check examples, chosen points. A bug can sit between them.
+  `Layer seven is the strongest. Tests check examples, chosen points. A bug can sit between them.
 A proof checks every input at once. For the core logic, the code that computes positions, limits, routing and redaction, we write a mathematical proof next to the code, and a checker called Verus re-proves it on every change.
 If even one input breaks the rule, the proof won't go through. And proofs cost nothing at run time: they are erased from the program.`,
   // VerusPromise
@@ -3218,14 +3404,14 @@ This runs on every change in CI, in about three and a half minutes, in parallel 
 That work found 57 real bugs. 42 of them were found only because a proof refused to go through. Most were silent wrong answers: a wrong result and no error, the worst kind.
 Three examples that are now proved impossible: a failed run reporting success; a rule id of dot-dot aiming an API call at another tenant's path; and overlapping secrets leaving part of a password in a log.`,
   // Agents
-  `Where do agents fit? A builder agent writes the change and its tests. A second, skeptic agent that didn't write it tries to break it. Then the six nets. A person owns every release.
+  `Where do agents fit? A builder agent writes the change and its tests. A second, skeptic agent that didn't write it tries to break it. Then the seven layers. A person owns every release.
 During the move to Rust, skeptic agents raised 136 problems, and 126 were fixed before merge.
-And one rule no agent may break: never weaken, skip or loosen a test or a gate. The nets only get tighter.`,
+And one rule no agent may break: never weaken, skip or loosen a test or a gate. The layers only get tighter.`,
   // Numbers
   `The whole story on one page.
-Zero lines of unsafe code. 255 bugs fixed during the move to Rust. Over 7,800 automated tests. More than a thousand test blind spots found and closed. Half a billion hostile inputs a night. 99 nightly jobs. Over two thousand guarantees proved for every input. 57 real bugs found by proving.`,
+Zero lines of unsafe code. Over 7,800 automated tests. More than a thousand test blind spots found and closed. Half a billion hostile inputs a night. A budget that allows a change to cost at most 3 percent more CPU instructions. 99 nightly jobs. Over two thousand guarantees proved for every input. 57 real bugs found by proving.`,
   // Close
-  `Agents write the code. Six nets keep it right.
+  `Agents write the code. Seven layers keep it right.
 That's how we grow fast and get more reliable at the same time. Thank you.`,
 ];
 
@@ -3233,12 +3419,12 @@ export default [
   Cover,
   Speed,
   Growth,
-  SixNets,
+  Layers,
   // 01 · safe rust
-  SafeRust,
   RustDesign,
   Compiler,
   DataNotObjects,
+  SafeRust,
   Migration,
   // 02 · tests
   Coverage,
@@ -3248,11 +3434,12 @@ export default [
   MutationNight,
   // 04 · fuzzing
   Fuzzing,
-  // 05 · nightly
-  Nightly,
+  // 05 · budgets
   Budgets,
   SpeedOverTime,
-  // 06 · proof
+  // 06 · nightly
+  Nightly,
+  // 07 · proof
   VerusIdea,
   VerusPromise,
   VerusHow,
