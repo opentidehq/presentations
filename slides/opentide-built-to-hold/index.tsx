@@ -2095,6 +2095,7 @@ const G_H = 540;
 const G_X = [90, 420, 750, 1030];
 const G_CODE = [92, 216, 583, 731]; // thousand lines at month end (Dec: 5 Dec)
 const G_BUG = [8.7, 1.4, 1.0]; // bugs filed per 10k lines in the month
+const G_DEC = 0.23; // December so far: 17 bug reports in 5 days, against 731k lines
 const gyCode = (k: number) => G_H - (k / 800) * (G_H - 40);
 const gyBug = (b: number) => G_H - (b / 9.4) * (G_H - 40);
 const codePath = G_X.map((x, i) => `${i ? 'L' : 'M'}${x} ${gyCode(G_CODE[i])}`).join(' ');
@@ -2123,7 +2124,7 @@ const GLabel = ({ x, y, children, color, align = 'center', delay, size = 26 }: {
 );
 
 const Growth: Page = () => (
-  <Frame chapter={['00', 'the result']} source="git history of opentide + language-server (Rust, Python; no vendored or generated code) · issues labelled bug, per month">
+  <Frame chapter={['00', 'the result']} source="git history of opentide + language-server (no vendored or generated code) · issues labelled bug, per month; December: the 1st to the 5th">
     <H>The code grew 8×. Bugs per line fell 9×.</H>
     <Lead maxWidth={1640}>From September to November we added half a million lines, and the rate of new bug reports fell month after month.</Lead>
     <div style={{ display: 'flex', gap: 70, marginTop: 30 }}>
@@ -2136,6 +2137,9 @@ const Growth: Page = () => (
           {G_X.map((x, i) => (
             <circle key={`c${i}`} className="ot ot-pop" cx={x} cy={gyCode(G_CODE[i])} r={11} fill="#FFFFFF" stroke={BLUE} strokeWidth={5} style={{ animationDelay: `${300 + i * 300}ms`, transformOrigin: `${x}px ${gyCode(G_CODE[i])}px` }} />
           ))}
+          <path className="ot ot-fade" d={`M${G_X[2]} ${gyBug(1.0)} L${G_X[3]} ${gyBug(G_DEC)}`} fill="none" stroke={C.red} strokeWidth={5} strokeDasharray="12 11" strokeLinecap="round" style={{ animationDelay: '2500ms' }} />
+          <line className="ot ot-fade" x1={G_X[3]} x2={G_X[3]} y1={gyBug(G_DEC) - 84} y2={gyBug(G_DEC) - 16} stroke={C.red} strokeWidth={2} strokeDasharray="3 4" style={{ animationDelay: '3000ms' }} />
+          <circle className="ot ot-pop" cx={G_X[3]} cy={gyBug(G_DEC)} r={10} fill="#FFFFFF" stroke={C.red} strokeWidth={4} strokeDasharray="5 4" style={{ animationDelay: '2900ms', transformOrigin: `${G_X[3]}px ${gyBug(G_DEC)}px` }} />
           {G_BUG.map((b, i) => (
             <circle key={`b${i}`} className="ot ot-pop" cx={G_X[i]} cy={gyBug(b)} r={11} fill="#FFFFFF" stroke={C.red} strokeWidth={5} style={{ animationDelay: `${1300 + i * 350}ms`, transformOrigin: `${G_X[i]}px ${gyBug(b)}px` }} />
           ))}
@@ -2150,10 +2154,12 @@ const Growth: Page = () => (
         <div className="ot ot-fade" style={{ animationDelay: '900ms', position: 'absolute', left: G_X[3] - 300, top: gyCode(731) + 150, width: 280, textAlign: 'right', fontFamily: MONO, fontSize: 19, color: ACC, lineHeight: 1.35 }}>
           lines of code
         </div>
-        <div className="ot ot-fade" style={{ animationDelay: '2300ms', position: 'absolute', left: G_X[2] + 40, top: gyBug(1.0) - 46, width: 300, fontFamily: MONO, fontSize: 19, color: C.red, lineHeight: 1.35 }}>
-          bugs filed per
-          <br />
-          10,000 lines
+        <div className="ot ot-fade" style={{ animationDelay: '1500ms', position: 'absolute', left: 190, top: gyBug(8.7) - 10, fontFamily: MONO, fontSize: 19, color: C.red, whiteSpace: 'nowrap' }}>
+          bugs filed per 10,000 lines, each month
+        </div>
+        <div className="ot ot-fade" style={{ animationDelay: '3000ms', position: 'absolute', left: G_X[3] - 300, top: gyBug(G_DEC) - 168, width: 320, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={{ fontSize: 30, fontWeight: 740, letterSpacing: '-0.03em', color: C.red }}>0.23</span>
+          <span style={{ fontFamily: MONO, fontSize: 16, color: C.red, lineHeight: 1.3 }}>Dec, 5 days so far<br />17 reports, most from our proofs</span>
         </div>
         <div style={{ position: 'absolute', left: 0, top: G_H + 16, width: G_W, height: 30 }}>
           <span style={{ position: 'absolute', left: G_X[0] - 60, width: 120, textAlign: 'center', fontFamily: MONO, fontSize: 19, color: C.muted }}>Sep</span>
@@ -2321,8 +2327,9 @@ const NX0 = 430; // px where 01:00 sits
 const NPX = 132; // px per hour
 const nx = (h: number) => NX0 + (h - 1) * NPX;
 
-const NJob = ({ row, name, from, to, delay, tone }: { row: number; name: string; from: number; to: number; delay: number; tone?: 'ok' }) => (
+const NJob = ({ row, name, from, to, delay, tone, net }: { row: number; name: string; from: number; to: number; delay: number; tone?: 'ok'; net?: string }) => (
   <>
+    {net && <span className="ot ot-fade" style={{ animationDelay: `${delay + 600}ms`, position: 'absolute', left: nx(to) + 16, top: row * 50 + 8, fontFamily: MONO, fontSize: 17, color: ACC, whiteSpace: 'nowrap' }}>{net}</span>}
     <span style={{ position: 'absolute', left: 0, top: row * 50 + 4, width: NX0 - 30, fontSize: 23, color: tone ? C.green : INK, fontWeight: 560, letterSpacing: '-0.015em', whiteSpace: 'nowrap' }}>{name}</span>
     <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, position: 'absolute', left: nx(from), top: row * 50 + 6, width: (to - from) * NPX, height: 28, borderRadius: 6, background: tone ? C.green : BLUE, opacity: tone ? 1 : 0.88 }} />
   </>
@@ -2347,13 +2354,13 @@ const Nightly: Page = () => (
       <div style={{ position: 'absolute', left: nx(7), top: 34, bottom: 0, borderLeft: `1px solid ${C.line}` }} />
       <div style={{ position: 'absolute', left: nx(9), top: 34, bottom: 0, borderLeft: `1px solid ${C.line}` }} />
       <div style={{ position: 'absolute', left: 0, right: 0, top: 52 }}>
-        <NJob row={0} name="All tests on macOS and Windows" from={1.2} to={1.9} delay={150} />
-        <NJob row={1} name="Coverage floor of every crate" from={1.2} to={2.0} delay={230} />
-        <NJob row={2} name="Speed benchmarks and drift" from={1.2} to={1.8} delay={310} />
-        <NJob row={3} name="Against the vendors' own parsers" from={1.2} to={2.1} delay={390} />
-        <NJob row={4} name="10,000 editor sessions replayed" from={1.3} to={2.0} delay={470} />
-        <NJob row={5} name="Fuzzing every target" from={1.3} to={2.6} delay={550} />
-        <NJob row={6} name="Mutation testing, 12 machines" from={1.4} to={3.9} delay={630} />
+        <NJob row={0} name="All tests on macOS and Windows" from={1.2} to={1.9} delay={150} net="net 02 · tests" />
+        <NJob row={1} name="Coverage floor of every crate" from={1.2} to={2.0} delay={230} net="net 02 · coverage" />
+        <NJob row={2} name="Budgets: time, memory, drift" from={1.2} to={1.8} delay={310} net="budgets · next page" />
+        <NJob row={3} name="Against the vendors' own parsers" from={1.2} to={2.1} delay={390} net="same answer as the vendor" />
+        <NJob row={4} name="10,000 editor sessions replayed" from={1.3} to={2.0} delay={470} net="language server" />
+        <NJob row={5} name="Fuzzing: 42 targets" from={1.3} to={2.6} delay={550} net="net 04 · fuzzing · 10 min a target" />
+        <NJob row={6} name="Mutation testing, 12 machines" from={1.4} to={3.9} delay={630} net="net 03 · mutants" />
         <NJob row={7} name="Findings fixed by agents" from={7} to={9.25} delay={1100} tone="ok" />
       </div>
       <span className="ot ot-fade" style={{ animationDelay: '1500ms', position: 'absolute', right: 0, top: 52 + 7 * 50 - 40, fontFamily: MONO, fontSize: 18, color: C.green }}>
@@ -2392,35 +2399,199 @@ const Numbers: Page = () => (
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// NET 01 (deeper) — why safe Rust is sound: the design decisions
+// NET 01 (deeper) — why safe Rust is sound: seven design decisions, one illustration each
 // ─────────────────────────────────────────────────────────────────────────────
-const Decision = ({ name, how, stops, delay, first }: { name: string; how: ReactNode; stops: string; delay: number; first?: boolean }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'grid', gridTemplateColumns: '360px 1fr 420px', alignItems: 'center', gap: 36, padding: '15px 0', borderTop: first ? `2.5px solid ${BLUE}` : `1px solid ${C.line}` }}>
-    <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: INK }}>{name}</span>
-    <span style={{ fontSize: 24, lineHeight: 1.35, color: C.muted, letterSpacing: '-0.01em' }}>{how}</span>
-    <span style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: MONO, fontSize: 19, color: C.green }}>
-      <Icon name="x" size={20} color={C.green} stroke={2.6} />
+const IW = 356; // illustration width
+const IH = 120; // illustration height
+
+type ITone = 'line' | 'soft' | 'bad' | 'ghost';
+const IB = ({ x, y, w, h = 36, tone = 'line', delay, cls = 'ot-pop', from, children }: { x: number; y: number; w: number; h?: number; tone?: ITone; delay: number; cls?: string; from?: number; children: ReactNode }) => (
+  <div
+    className={`ot ${cls}`}
+    style={{
+      animationDelay: `${delay}ms`,
+      position: 'absolute',
+      left: x,
+      top: y,
+      width: w,
+      height: h,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      borderRadius: 8,
+      fontFamily: MONO,
+      fontSize: 16,
+      whiteSpace: 'nowrap',
+      color: tone === 'bad' ? C.red : tone === 'ghost' ? C.dim : ACC,
+      background: tone === 'soft' ? C.tint : tone === 'bad' ? C.redSoft : '#FFFFFF',
+      border: `1.5px ${tone === 'bad' || tone === 'ghost' ? 'dashed' : 'solid'} ${tone === 'bad' ? C.redLine : tone === 'ghost' ? C.line2 : C.blueLine}`,
+      ...(from !== undefined ? ({ '--from': `${from}px` } as CSSProperties) : {}),
+    }}
+  >
+    {children}
+  </div>
+);
+
+const Wires = ({ paths }: { paths: { d: string; delay: number; bad?: boolean }[] }) => (
+  <svg width={IW} height={IH} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+    {paths.map((p, i) => (
+      <path key={i} className="ot ot-draw" pathLength={1} d={p.d} fill="none" stroke={p.bad ? C.red : BLUE} strokeWidth={2} strokeOpacity={p.bad ? 0.8 : 0.55} style={{ animationDelay: `${p.delay}ms`, animationDuration: '0.8s' }} />
+    ))}
+  </svg>
+);
+
+// 1. Ownership: the value moves from a to b; a can no longer touch it.
+const IllOwn = ({ d }: { d: number }) => (
+  <>
+    <Wires paths={[{ d: 'M64 60 L128 60', delay: d + 200 }, { d: 'M228 60 L292 60', delay: d + 1100 }]} />
+    <IB x={0} y={42} w={64} delay={d}>a</IB>
+    <div className="ot ot-grow" style={{ animationDelay: `${d + 1300}ms`, position: 'absolute', left: 8, top: 59, width: 48, borderTop: `2.5px solid ${C.red}` }} />
+    <IB x={128} y={36} w={100} h={48} tone="soft" delay={d + 100}>rule</IB>
+    <IB x={292} y={42} w={64} delay={d + 1000}>b</IB>
+    <span className="ot ot-fade" style={{ animationDelay: `${d + 1400}ms`, position: 'absolute', left: 0, top: 94, fontFamily: MONO, fontSize: 14, color: C.dim }}>moved: a can't use it</span>
+    <span className="ot ot-fade" style={{ animationDelay: `${d + 1400}ms`, position: 'absolute', right: 0, top: 94, fontFamily: MONO, fontSize: 14, color: C.dim }}>one owner</span>
+  </>
+);
+
+// 2. Borrowing: many readers, or one writer, never both.
+const IllBorrow = ({ d }: { d: number }) => (
+  <>
+    <Wires
+      paths={[
+        { d: 'M76 17 L140 56', delay: d + 200 },
+        { d: 'M76 60 L140 60', delay: d + 300 },
+        { d: 'M76 103 L140 64', delay: d + 400 },
+        { d: 'M216 60 L280 60', delay: d + 900, bad: true },
+      ]}
+    />
+    <IB x={0} y={0} w={76} h={34} delay={d}>read</IB>
+    <IB x={0} y={43} w={76} h={34} delay={d + 100}>read</IB>
+    <IB x={0} y={86} w={76} h={34} delay={d + 200}>read</IB>
+    <IB x={140} y={36} w={76} h={48} tone="soft" delay={d}>list</IB>
+    <IB x={280} y={43} w={76} h={34} tone="bad" delay={d + 800}>write</IB>
+    <div className="ot ot-pop" style={{ animationDelay: `${d + 1300}ms`, position: 'absolute', left: 236, top: 48, width: 24, height: 24, borderRadius: 999, background: '#FFFFFF', border: `1.5px solid ${C.redLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="x" size={14} color={C.red} stroke={2.6} />
+    </div>
+  </>
+);
+
+// 3. No null: Option has two cases, and the code must handle both.
+const IllOption = ({ d }: { d: number }) => (
+  <>
+    <Wires paths={[{ d: 'M136 60 C166 60 166 21 196 21', delay: d + 300 }, { d: 'M136 60 C166 60 166 99 196 99', delay: d + 500 }]} />
+    <IB x={0} y={38} w={136} h={44} tone="soft" delay={d}>Option&lt;Rule&gt;</IB>
+    <IB x={196} y={4} w={160} h={34} delay={d + 600}>Some → use it</IB>
+    <IB x={196} y={82} w={160} h={34} delay={d + 800}>None → say so</IB>
+  </>
+);
+
+// 4. Errors are values: a failure comes back as data the caller must open.
+const IllResult = ({ d }: { d: number }) => (
+  <>
+    <Wires paths={[{ d: 'M84 60 L118 60', delay: d + 300 }, { d: 'M246 60 L280 60', delay: d + 900 }]} />
+    <IB x={0} y={42} w={84} delay={d}>load()</IB>
+    <div className="ot ot-pop" style={{ animationDelay: `${d + 500}ms`, position: 'absolute', left: 118, top: 30, width: 128, height: 60, display: 'flex', flexDirection: 'column', borderRadius: 8, border: `1.5px solid ${C.blueLine}`, overflow: 'hidden', fontFamily: MONO, fontSize: 15 }}>
+      <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: ACC, background: C.tint }}>Ok(file)</span>
+      <span style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.red, background: C.redSoft, borderTop: `1px solid ${C.line2}` }}>Err(why)</span>
+    </div>
+    <IB x={280} y={36} w={76} h={48} tone="soft" delay={d + 1000}>caller</IB>
+    <span className="ot ot-fade" style={{ animationDelay: `${d + 1200}ms`, position: 'absolute', left: 118, top: 98, width: 238, textAlign: 'center', fontFamily: MONO, fontSize: 14, color: C.dim }}>must handle both</span>
+  </>
+);
+
+// 5. Exhaustive match: a forgotten case stops the build.
+const IllMatch = ({ d }: { d: number }) => (
+  <>
+    <Wires
+      paths={[
+        { d: 'M130 60 C163 60 163 17 196 17', delay: d + 200 },
+        { d: 'M130 60 L196 60', delay: d + 400 },
+        { d: 'M130 60 C163 60 163 103 196 103', delay: d + 900, bad: true },
+      ]}
+    />
+    <IB x={0} y={38} w={130} h={44} tone="soft" delay={d}>match status</IB>
+    <IB x={196} y={0} w={160} h={34} delay={d + 300}>Active</IB>
+    <IB x={196} y={43} w={160} h={34} delay={d + 500}>Draft</IB>
+    <IB x={196} y={86} w={160} h={34} tone="bad" delay={d + 1000}>
+      Deprecated?
+    </IB>
+  </>
+);
+
+// 6. Immutable by default: data is locked unless the code says mut.
+const IllMut = ({ d }: { d: number }) => (
+  <>
+    <IB x={0} y={30} w={108} h={60} delay={d}>
+      <Icon name="lock" size={18} color={ACC} />
+      rule
+    </IB>
+    <IB x={124} y={30} w={108} h={60} delay={d + 200}>
+      <Icon name="lock" size={18} color={ACC} />
+      limits
+    </IB>
+    <IB x={248} y={30} w={108} h={60} tone="soft" delay={d + 500}>
+      <Icon name="editor" size={18} color={ACC} />
+      mut n
+    </IB>
+    <span className="ot ot-fade" style={{ animationDelay: `${d + 800}ms`, position: 'absolute', right: 0, top: 98, fontFamily: MONO, fontSize: 14, color: C.dim }}>only this one can change</span>
+  </>
+);
+
+// 7. Traits, not inheritance: behaviour snaps on as small pieces.
+const IllTraits = ({ d }: { d: number }) => (
+  <>
+    <IB x={0} y={20} w={108} h={40} cls="ot-drop" from={-60} delay={d + 200}>Parse</IB>
+    <IB x={124} y={20} w={108} h={40} cls="ot-drop" from={-60} delay={d + 450}>Validate</IB>
+    <IB x={248} y={20} w={108} h={40} cls="ot-drop" from={-60} delay={d + 700}>Deploy</IB>
+    <IB x={0} y={70} w={356} h={40} tone="soft" cls="ot-fade" delay={d}>struct Rule</IB>
+  </>
+);
+
+const Concept = ({ title, text, stops, delay, children }: { title: string; text: ReactNode; stops: string; delay: number; children: ReactNode }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', gap: 10, padding: '20px 22px 18px', border: `1.5px solid ${C.line2}`, borderRadius: 18, background: '#FFFFFF', minWidth: 0 }}>
+    <div style={{ position: 'relative', width: IW, height: IH, marginBottom: 6 }}>{children}</div>
+    <span style={{ fontSize: 27, fontWeight: 720, letterSpacing: '-0.025em', color: INK }}>{title}</span>
+    <span style={{ fontSize: 19.5, lineHeight: 1.38, color: C.muted, letterSpacing: '-0.005em', flex: 1 }}>{text}</span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 9, fontFamily: MONO, fontSize: 16, color: C.green }}>
+      <Icon name="x" size={16} color={C.green} stroke={2.6} />
       {stops}
     </span>
   </div>
 );
 
 const RustDesign: Page = () => (
-  <Frame chapter={['01', 'safe rust']} source="The Rust Reference · doc.rust-lang.org/book (ownership, Option, Result, match, traits, Send/Sync)">
+  <Frame chapter={['01', 'safe rust']} source="The Rust Reference · doc.rust-lang.org/book (ownership, borrowing, Option, Result, match, mut, traits, Send/Sync)">
     <H>Rust was designed so that mistakes don't compile.</H>
-    <Lead maxWidth={1640}>Seven decisions in the language do the work a reviewer would do, on every line, every time.</Lead>
-    <div style={{ display: 'grid', gridTemplateColumns: '360px 1fr 420px', gap: 36, marginTop: 40, paddingBottom: 10, fontFamily: MONO, fontSize: 18, color: C.dim }}>
-      <span>the decision</span>
-      <span>in plain words</span>
-      <span>what it rules out</span>
+    <Lead maxWidth={1640}>Seven rules in the language do a reviewer's work, on every line, every time.</Lead>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 22, marginTop: 'auto' }}>
+      <Concept title="Ownership" text="One owner per value. Hand it on and the old name can't touch it." stops="use-after-free, double free" delay={100}>
+        <IllOwn d={300} />
+      </Concept>
+      <Concept title="Borrowing" text="Many readers, or one writer. Never both, even across threads." stops="data races" delay={180}>
+        <IllBorrow d={500} />
+      </Concept>
+      <Concept title="No null" text={<>A value that may be missing is an <M>Option</M>. Both cases must be handled.</>} stops="null-pointer crashes" delay={260}>
+        <IllOption d={700} />
+      </Concept>
+      <Concept title="Errors are values" text={<>A failure comes back as a <M>Result</M>. Nothing is thrown past the caller.</>} stops="silent failures" delay={340}>
+        <IllResult d={900} />
+      </Concept>
+      <Concept title="Exhaustive match" text="Every case must be handled. Add one and the compiler lists each place to update." stops="forgotten cases" delay={420}>
+        <IllMatch d={1100} />
+      </Concept>
+      <Concept title="Immutable by default" text={<>Data is locked. It changes only where the code says <M>mut</M>.</>} stops="surprise side effects" delay={500}>
+        <IllMut d={1300} />
+      </Concept>
+      <Concept title="Traits, not inheritance" text="Behaviour snaps on as small pieces, not down a class tree." stops="fragile hierarchies" delay={580}>
+        <IllTraits d={1500} />
+      </Concept>
+      <div {...rise(660)} style={{ ...rise(660).style, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '26px 26px 22px', borderRadius: 18, background: BLUE, color: '#FFFFFF' }}>
+        <span style={{ fontFamily: MONO, fontSize: 17, opacity: 0.75 }}>all seven</span>
+        <span style={{ fontSize: 34, fontWeight: 740, letterSpacing: '-0.03em', lineHeight: 1.18 }}>Checked when the code is built, not when it runs.</span>
+        <span style={{ fontSize: 20, lineHeight: 1.4, opacity: 0.85 }}>No cost in production, and a mistake surfaces in seconds, while the agent is still at work.</span>
+      </div>
     </div>
-    <Decision first name="Ownership" how="Every value has one owner and is freed exactly once, with no garbage collector." stops="use-after-free, double free" delay={100} />
-    <Decision name="Borrowing" how="Many readers or one writer, never both, and the compiler checks it across threads." stops="data races" delay={180} />
-    <Decision name="No null" how={<>A value that may be missing is an <M>Option</M>: the code must say what happens when it is empty.</>} stops="null-pointer crashes" delay={260} />
-    <Decision name="Errors are values" how={<>A failure is a <M>Result</M> the caller has to handle. Nothing is thrown past it unseen.</>} stops="silent, unhandled failures" delay={340} />
-    <Decision name="Exhaustive match" how="Every case of a choice must be handled. Add a new case and the compiler lists every place to update." stops="forgotten cases" delay={420} />
-    <Decision name="Immutable by default" how={<>Data changes only where the code says <M>mut</M>.</>} stops="surprise side effects" delay={500} />
-    <Decision name="Traits, not inheritance" how="Behaviour is composed from small pieces, not inherited down a class tree." stops="fragile class hierarchies" delay={580} />
   </Frame>
 );
 
@@ -2734,6 +2905,218 @@ fn matches_here(s: &[u8], pat: &[u8], i: usize) -> (r: bool)
 );
 
 
+// ─────────────────────────────────────────────────────────────────────────────
+// NET 03 (deeper) — what a planted bug looks like: three real mutants
+// ─────────────────────────────────────────────────────────────────────────────
+type DLine = { t: string; k?: 'was' | 'mut' | 'ctx' };
+const DiffBox = ({ lines }: { lines: DLine[] }) => (
+  <div style={{ background: C.paper, border: `1px solid ${C.line}`, borderRadius: 12, padding: '12px 0', fontFamily: MONO, fontSize: 20, lineHeight: 1.6, whiteSpace: 'pre', fontVariantLigatures: 'none', overflow: 'hidden' }}>
+    {lines.map((l, i) => (
+      <div key={i} style={{ display: 'flex', background: l.k === 'mut' ? C.redSoft : 'transparent' }}>
+        <span style={{ width: 92, flex: '0 0 auto', paddingLeft: 18, fontSize: 15, lineHeight: '32px', color: l.k === 'mut' ? C.red : C.dim }}>{l.k === 'mut' ? 'mutant' : l.k === 'was' ? 'code' : ''}</span>
+        <span style={{ color: l.k === 'mut' ? C.red : l.k === 'ctx' ? C.dim : INK, fontWeight: l.k === 'mut' ? 600 : 400 }}>
+          {l.t.match(/^ */)?.[0]}
+          <span style={{ textDecoration: l.k === 'was' ? `line-through ${C.redLine}` : 'none' }}>{l.t.trimStart()}</span>
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+const Verdict = ({ tone, children }: { tone: 'ok' | 'bad'; children: ReactNode }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderRadius: 10, border: `1.5px solid ${tone === 'ok' ? C.greenLine : C.redLine}`, background: tone === 'ok' ? C.greenSoft : C.redSoft }}>
+    <Icon name={tone === 'ok' ? 'check' : 'x'} size={22} color={tone === 'ok' ? C.green : C.red} />
+    <span style={{ fontSize: 21, fontWeight: 600, color: tone === 'ok' ? C.green : C.red, letterSpacing: '-0.01em' }}>{children}</span>
+  </div>
+);
+
+const Mutant = ({ tag, title, text, lines, delay }: { tag: string; title: string; text: string; lines: DLine[]; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', gap: 36, alignItems: 'center', padding: '20px 0', borderTop: `1px solid ${C.line}` }}>
+    <div style={{ width: 470, flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontFamily: MONO, fontSize: 17, color: ACC }}>{tag}</span>
+      <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: INK, lineHeight: 1.2 }}>{title}</span>
+      <span style={{ fontSize: 22, lineHeight: 1.4, color: C.muted }}>{text}</span>
+    </div>
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <DiffBox lines={lines} />
+    </div>
+    <div style={{ width: 290, flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <Verdict tone="bad">every test passed</Verdict>
+      <Verdict tone="ok">new test catches it</Verdict>
+    </div>
+  </div>
+);
+
+const MutationDiffs: Page = () => (
+  <Frame chapter={['03', 'mutation testing']} source="opentide issue #2707 (nightly mutation run 47460346599, cargo-mutants 27.1.0) · killed by tests in PR #2722 · excerpts, shortened">
+    <NetTag n={3} name="mutation testing" />
+    <H>What a planted bug looks like.</H>
+    <Lead maxWidth={1680}>Three real mutants from last night. Each passed every test, until new tests caught them at 08:51.</Lead>
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto' }}>
+      <Mutant
+        tag="ES|QL parser · one word swapped"
+        title="'or' becomes 'and'."
+        text="A command ends at a pipe or at the end of the query. The mutant needs both."
+        lines={[
+          { t: 'fn at_end(p: &mut Parser) -> bool {', k: 'ctx' },
+          { t: '    p.at_set(PIPE_OR_PAREN) || p.at_eof()', k: 'was' },
+          { t: '    p.at_set(PIPE_OR_PAREN) && p.at_eof()', k: 'mut' },
+          { t: '}', k: 'ctx' },
+        ]}
+        delay={200}
+      />
+      <Mutant
+        tag="proof gate · one character deleted"
+        title="A check turned inside out."
+        text="Without the !, the gate lets a broken setup through and stops a good one."
+        lines={[
+          { t: 'let problems = check(&pin, &manifest, &lock)?;', k: 'ctx' },
+          { t: 'if !problems.is_empty() {', k: 'was' },
+          { t: 'if problems.is_empty() {', k: 'mut' },
+          { t: '    return Ok(false);', k: 'ctx' },
+        ]}
+        delay={450}
+      />
+      <Mutant
+        tag="proof gate · whole function replaced"
+        title="'Everything is proved.'"
+        text="70 lines that run Verus, replaced by one answer: yes. Nothing noticed."
+        lines={[
+          { t: 'fn verify(args: &VerifyArgs) -> Result<bool> {', k: 'ctx' },
+          { t: '    … 70 lines: read the pin, run Verus, report …', k: 'was' },
+          { t: '    Ok(true)', k: 'mut' },
+          { t: '}', k: 'ctx' },
+        ]}
+        delay={700}
+      />
+    </div>
+  </Frame>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NET 05 (deeper) — budgets: slow or bloated code fails like wrong code
+// ─────────────────────────────────────────────────────────────────────────────
+const B_W = 600; // px for 100% of the budget
+const BudgetBar = ({ label, pct, tone, chip, delay }: { label: string; pct: number; tone: 'base' | 'ok' | 'bad'; chip?: string; delay: number }) => (
+  <div style={{ position: 'relative', height: 92 }}>
+    <span style={{ position: 'absolute', left: 0, top: 0, fontSize: 22, color: C.muted, letterSpacing: '-0.01em' }}>{label}</span>
+    <div className="ot ot-grow" style={{ animationDelay: `${delay}ms`, position: 'absolute', left: 0, top: 38, height: 38, width: (B_W * pct) / 100, borderRadius: 6, background: tone === 'bad' ? C.red : BLUE, opacity: tone === 'base' ? 0.35 : 0.9 }} />
+    {chip && (
+      <span className="ot ot-pop" style={{ animationDelay: `${delay + 700}ms`, position: 'absolute', left: (B_W * pct) / 100 + 60, top: 42, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '3px 12px', borderRadius: 999, fontFamily: MONO, fontSize: 18, whiteSpace: 'nowrap', color: tone === 'bad' ? C.red : C.green, background: tone === 'bad' ? C.redSoft : C.greenSoft, border: `1px solid ${tone === 'bad' ? C.redLine : C.greenLine}` }}>
+        <Icon name={tone === 'bad' ? 'x' : 'check'} size={16} color={tone === 'bad' ? C.red : C.green} />
+        {chip}
+      </span>
+    )}
+  </div>
+);
+
+const BRow = ({ what, limit, when, first }: { what: string; limit: string; when: string; first?: boolean }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: '1fr 160px 140px', alignItems: 'baseline', gap: 16, padding: '12px 0', borderTop: first ? `2.5px solid ${BLUE}` : `1px solid ${C.line}` }}>
+    <span style={{ fontSize: 23, color: INK, letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>{what}</span>
+    <span style={{ fontSize: 28, fontWeight: 720, letterSpacing: '-0.025em', color: ACC, whiteSpace: 'nowrap' }}>{limit}</span>
+    <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted, whiteSpace: 'nowrap' }}>{when}</span>
+  </div>
+);
+
+const Budgets: Page = () => (
+  <Frame chapter={['05', 'budgets']} source="opentide/tests/bench/ (instructions.toml, budgets.toml, sizes.toml, verus.toml, lsp-cold-start.toml) · ADR 0014 · PR #1805 · xtask throughput">
+    <NetTag n={5} name="budgets: a ceiling on every cost" />
+    <H>Slow code fails the build, like wrong code.</H>
+    <Lead maxWidth={1680}>Every hot path has a ceiling on the work it may do. Go over it, and the change does not merge.</Lead>
+    <div style={{ display: 'flex', gap: 80, marginTop: 'auto', alignItems: 'flex-end' }}>
+      <div style={{ width: 820, flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 26 }}>
+        <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>KQL, full analysis of its test queries · illustrative changes</span>
+        <div style={{ position: 'relative' }}>
+          <BudgetBar label="budget: 12,749,756 CPU instructions" pct={100} tone="base" delay={200} />
+          <BudgetBar label="a change that costs 1% more" pct={101} tone="ok" chip="merges" delay={500} />
+          <BudgetBar label="a change that costs 6% more" pct={106} tone="bad" chip="blocked" delay={800} />
+          {/* the budget line and its 3% tolerance */}
+          <div style={{ position: 'absolute', left: B_W, width: B_W * 0.03, top: 30, bottom: 0, background: C.tint }} />
+          <div className="ot ot-fade" style={{ animationDelay: '300ms', position: 'absolute', left: B_W, top: 30, bottom: 0, borderLeft: `2.5px dashed ${BLUE}` }} />
+          <span className="ot ot-fade" style={{ animationDelay: '300ms', position: 'absolute', left: B_W + 26, top: 0, fontFamily: MONO, fontSize: 16, color: ACC, whiteSpace: 'nowrap' }}>+3%</span>
+        </div>
+        <Story tag="why count instructions, not seconds">
+          Two runs of the same code never take the same time. They do the same instructions, so a <b>3% slowdown can't hide</b>.
+        </Story>
+      </div>
+      <div {...rise(400)} style={{ ...rise(400).style, flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <BRow what="CPU instructions, 13 languages" limit="± 3%" when="every change" first />
+        <BRow what="Memory requests, same passes" limit="± 2 calls" when="every change" />
+        <BRow what="Proof time, 26 crates" limit="× 2 max" when="every change" />
+        <BRow what="Time and peak memory, 20 commands" limit="+10%" when="nightly" />
+        <BRow what="Download size, 12 release files" limit="max bytes" when="each release" />
+        <div style={{ marginTop: 22 }}>
+          <Story tag="true story · pr #1805, november 2026">
+            Crafted names made one query <b>24× slower</b> to read: a way to freeze an editor. Now 1.02×, and a test that counts the work keeps it there.
+          </Story>
+        </div>
+      </div>
+    </div>
+  </Frame>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SPEED OVER TIME — Python to Rust, and every release since (from the changelog)
+// ─────────────────────────────────────────────────────────────────────────────
+const SP_W = 560; // px for the Python value
+const SpeedPair = ({ what, py, rs, pyV, rsV, x, delay }: { what: string; py: string; rs: string; pyV: number; rsV: number; x: string; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', gap: 10, padding: '18px 0', borderTop: `1px solid ${C.line}` }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+      <span style={{ fontSize: 27, fontWeight: 650, color: INK, letterSpacing: '-0.015em' }}>{what}</span>
+      <span style={{ fontSize: 34, fontWeight: 760, color: ACC, letterSpacing: '-0.03em' }}>{x}</span>
+    </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <span style={{ width: 70, fontFamily: MONO, fontSize: 16, color: C.dim }}>python</span>
+      <div className="ot ot-grow" style={{ animationDelay: `${delay + 150}ms`, width: SP_W, height: 20, borderRadius: 5, background: C.tint, border: `1px solid ${C.line2}` }} />
+      <span style={{ fontFamily: MONO, fontSize: 18, color: C.muted, whiteSpace: 'nowrap' }}>{py}</span>
+    </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <span style={{ width: 70, fontFamily: MONO, fontSize: 16, color: ACC }}>rust</span>
+      <div className="ot ot-grow" style={{ animationDelay: `${delay + 450}ms`, width: Math.max(8, (SP_W * rsV) / pyV), height: 20, borderRadius: 5, background: BLUE }} />
+      <span style={{ fontFamily: MONO, fontSize: 18, color: ACC, fontWeight: 600, whiteSpace: 'nowrap' }}>{rs}</span>
+    </div>
+  </div>
+);
+
+const Release = ({ date, ver, era, text, delay, last }: { date: string; ver: string; era: 'python' | 'rust'; text: ReactNode; delay: number; last?: boolean }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', gap: 22, position: 'relative', paddingBottom: last ? 0 : 20 }}>
+    <div style={{ position: 'relative', width: 22, flex: '0 0 auto' }}>
+      <div style={{ position: 'absolute', left: 4, top: 8, width: 14, height: 14, borderRadius: 999, background: era === 'rust' ? BLUE : '#FFFFFF', border: `2.5px solid ${BLUE}` }} />
+      {!last && <div style={{ position: 'absolute', left: 10, top: 26, bottom: -8, borderLeft: `2px solid ${C.line2}` }} />}
+    </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <span style={{ fontFamily: MONO, fontSize: 17, color: era === 'rust' ? ACC : C.muted }}>
+        {date} · {ver} · {era}
+      </span>
+      <span style={{ fontSize: 23, lineHeight: 1.35, color: INK, letterSpacing: '-0.01em' }}>{text}</span>
+    </div>
+  </div>
+);
+
+const SpeedOverTime: Page = () => (
+  <Frame chapter={['05', 'speed over time']} source="opentide/CHANGELOG.md (0.14.0, 0.18.0, 1.0.0, 1.2.0) · Python figures: tests/bench/budgets.toml, the 0.23.0 baseline on CI's runner">
+    <div style={{ fontFamily: MONO, fontSize: 21, color: ACC, fontWeight: 600, marginBottom: 22 }}>the result of the budgets</div>
+    <H>Faster every release, not just once.</H>
+    <Lead maxWidth={1680}>Rust was a step change. Before and since, each release took time off somewhere, and the budgets keep every gain.</Lead>
+    <div style={{ display: 'flex', gap: 80, marginTop: 'auto' }}>
+      <div style={{ width: 860, flex: '0 0 auto', display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, marginBottom: 6 }}>python → rust · the same 1,100-object workspace</span>
+        <SpeedPair what="Check the whole workspace" py="2.7 s" rs="0.43 s" pyV={2.73} rsV={0.43} x="6×" delay={200} />
+        <SpeedPair what="Memory for that check" py="190 MiB" rs="50 MiB" pyV={190} rsV={50} x="3.8×" delay={400} />
+        <SpeedPair what="Write its documentation" py="11.6 s" rs="0.5 s" pyV={11.6} rsV={0.5} x="23×" delay={600} />
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+        <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, marginBottom: 18 }}>and release after release</span>
+        <Release date="14 Oct" ver="0.14" era="python" text={<>Docs and exports <b>68× faster</b>: a job that ran past an hour.</>} delay={500} />
+        <Release date="27 Oct" ver="0.18" era="python" text={<>Start-up from 1 s to <b>30 ms</b>; checks 3–4× faster.</>} delay={650} />
+        <Release date="25 Nov" ver="1.0" era="rust" text={<>A short KQL query checked in <b>9 µs</b>, not 292 µs.</>} delay={800} />
+        <Release date="25 Nov" ver="1.0" era="rust" text={<>A huge YARA rule: 2.7 s and 7 GB → <b>0.03 s</b>.</>} delay={950} />
+        <Release date="3 Dec" ver="1.2" era="rust" last text={<>Typing in a 5,000-rule workspace: 48 → <b>29 ms</b>.</>} delay={1100} />
+      </div>
+    </div>
+  </Frame>
+);
+
 Cover.transition = tideReveal;
 Close.transition = tideReveal;
 
@@ -2755,7 +3138,8 @@ Speed is the easy part. Anyone can merge fast. The work is staying right at this
   `This is the chart that matters. The blue line is the size of the codebase: 92 thousand lines in September, 731 thousand today, eight times more.
 The red line is bugs reported per ten thousand lines each month: 8.7 in September, 1.4 in October, 1.0 in November. Nine times lower.
 More code usually means more bugs. Here the rate falls while the code grows. And when a bug is reported, the median time to a fix is about eight hours.
-(Method, if asked: lines of Rust and Python in git, excluding vendored and generated code; bug issues opened each month. December is only five days old, so it is left off the bug line; most of December's reports so far came from our own proofs.)`,
+The dashed end is December so far: 17 bug reports in five days, 0.23 per ten thousand lines. It is only five days, so read it as a direction, not a result; most of those 17 were found by our own proof work on the 4th, not by users.
+(Method, if asked: lines of Rust and Python in git, excluding vendored and generated code; issues labelled bug opened each month, December counted the same way from the 1st to the 5th.)`,
   // Six nets
   `How we do it. Picture every change falling through six nets. Each one is designed to catch a different kind of mistake, and each catches what the one above it missed.
 Safe Rust stops whole families of bugs at compile time. Tests run every line. Mutation testing checks that the tests actually test. Fuzzing throws garbage at the code. The nightly runs the slow, heavy checks. And formal proof covers every possible input of the core logic.
@@ -2768,7 +3152,7 @@ We're in good company: the NSA and CISA urge memory-safe languages, and Android,
   `Why is Rust so much sturdier? Because its designers made a series of decisions that turn whole families of mistakes into compile errors.
 Ownership: every value has exactly one owner and is freed exactly once, without a garbage collector. Borrowing: many readers or one writer, never both, and that rule is checked across threads, so data races don't compile.
 There is no null: a value that might be missing is an Option, and the code must say what happens when it's empty. Errors are values, not exceptions flying past you. A match must handle every case. Data is immutable unless the code says otherwise. And behaviour is composed from traits instead of inherited down a class tree.
-Each of these is a review comment the compiler makes on every line, every time.`,
+Each of these is a review comment the compiler makes on every line, every time. And all seven are checked when the code is built, so they cost nothing when it runs.`,
   // Compiler
   `Here's what that looks like. These are real errors from the Rust compiler we pin, on three classic bugs.
 Left: we ask for the owner of a host, which might not exist, and use it anyway. In many languages that's a crash at three in the morning. Here it doesn't build.
@@ -2791,6 +3175,10 @@ But coverage has a blind spot, which is the next net.`,
   `Coverage tells you a line ran. It doesn't tell you anything checked the result.
 So we test the tests. A tool plants small bugs on purpose: flips a greater-than, deletes a line. Then it runs the whole suite. If a test fails, good. If everything still passes, we have a blind spot.
 True story: on the first run, one planted bug deleted the entire function that hides secrets in shared output, and every command-line test still passed. The first run found 901 blind spots; we wrote 712 new tests and the rest were proven harmless. Scores went from about 81 percent to between 94 and 100.`,
+  // Mutation diffs
+  `Here is what a planted bug actually looks like. Three real ones from last night, in code merged the day before.
+First: one word. A command ends at a pipe or at the end of the query; the mutant says "and". Second: one character. Delete an exclamation mark, and the check that guards our proof gate is turned inside out. Third: the whole function that runs our proofs, seventy lines, replaced by "yes, everything is proved".
+Each of them built, and every existing test passed. That is a blind spot. By 08:51 an agent had added the tests that catch all three.`,
   // Mutation night
   `This is last night. Every square is one planted bug, 1,709 of them, generated from the previous 24 hours of changes.
 Blue: caught. Red: missed. 86.6 percent caught.
@@ -2801,8 +3189,18 @@ The programme runs 42 targets, about half a billion inputs a night, and fuzzes t
 The interesting part is smart input. We planted a known crash back in. Blind random input missed it after 1.9 million tries. A small generator that writes realistic queries found it in four seconds.`,
   // Nightly
   `Net five is the nightly. The checks too slow to run on every change run every night: 99 jobs.
-Every test on macOS and Windows, the coverage floors, speed benchmarks, comparisons against the vendors' own parsers, ten thousand replayed editor sessions, fuzzing, and mutation testing on twelve machines.
+Every test on macOS and Windows, the coverage floors, the time and memory budgets, comparisons against the vendors' own parsers, ten thousand replayed editor sessions, ten minutes of fuzzing on each of the 42 targets, and mutation testing on twelve machines. Most of the nets you've seen come back here, at full strength.
 By morning, findings are issues, and agents are fixing them before the team has had coffee.`,
+  // Budgets
+  `Slow code is a defect too, so we treat it like one. Every hot path has a budget: how much work it may do.
+We count work the way an accountant counts money. Not in seconds, which change from one run to the next, but in exact CPU instructions and calls for memory, which don't. The same code does exactly the same work, so a 3 percent slowdown cannot hide in the noise.
+On every change: instructions within 3 percent for each of 13 languages, memory calls within two, and the time each proof takes. Every night: the time and peak memory of 20 commands, the editor's start-up, and slow creep. At each release: the download size of every file.
+True story: names crafted to collide made one query take 24 times longer to read, a way to freeze someone's editor. Fixed to 1.02 times, and a test that counts the work keeps it fixed.`,
+  // Speed over time
+  `Budgets stop us getting slower. This is what happened at the same time: we kept getting faster.
+On the left, the same workspace of 1,100 objects, the old Python against the Rust core: the whole check six times faster in a quarter of the memory, the documentation twenty-three times faster. Even explaining an error code went from 154 to 30 milliseconds.
+On the right, the changelog. Big gains came before Rust, in Python: docs and exports 68 times faster in October, start-up from a second to 30 milliseconds. Then Rust, and every language checked faster again. And it hasn't stopped: last week's release made typing in a 5,000-rule workspace 40 percent snappier.
+(If asked: Python figures are the 0.23.0 baseline measured on CI's runner; Rust figures are from the 1.0.0 and 1.2.0 changelog entries.)`,
   // Verus idea
   `Net six is the strongest. Tests check examples, chosen points. A bug can sit between them.
 A proof checks every input at once. For the core logic, the code that computes positions, limits, routing and redaction, we write a mathematical proof next to the code, and a checker called Verus re-proves it on every change.
@@ -2846,11 +3244,14 @@ export default [
   Coverage,
   // 03 · mutation
   MutationIdea,
+  MutationDiffs,
   MutationNight,
   // 04 · fuzzing
   Fuzzing,
   // 05 · nightly
   Nightly,
+  Budgets,
+  SpeedOverTime,
   // 06 · proof
   VerusIdea,
   VerusPromise,
