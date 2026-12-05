@@ -562,6 +562,178 @@ const Chip = ({ children, tone = 'plain', size = 18, style }: { children: ReactN
 );
 
 
+// ── Code blocks with a tiny highlighter ──────────────────────────────────────
+type Lang = 'yaml' | 'bash' | 'json' | 'python' | 'kql' | 'toml' | 'rust' | 'text';
+type Variant = 'paper' | 'navy';
+type Tone = { fg: string; key: string; str: string; num: string; kw: string; com: string; punc: string; flag: string; cmd: string; out: string };
+const TONE: Record<Variant, Tone> = {
+  paper: { fg: '#0A0F24', key: '#001489', str: '#8A4B00', num: '#001489', kw: '#001489', com: '#8A93AA', punc: '#8A93AA', flag: '#1A3A9E', cmd: '#001489', out: '#4C5672' },
+  navy: { fg: '#E8F0FF', key: '#7EC8E3', str: '#B9EBCB', num: '#B8CCE8', kw: '#7EC8E3', com: '#5B6F94', punc: '#8FA8D4', flag: '#7EC8E3', cmd: '#FFFFFF', out: '#B8CCE8' },
+};
+const SURF: Record<Variant, { bg: string; head: string; line: string; title: string; tag: string }> = {
+  paper: { bg: C.paper, head: C.paper2, line: C.line, title: C.muted, tag: C.dim },
+  navy: { bg: NV.bg, head: NV.head, line: NV.line, title: NV.muted, tag: NV.dim },
+};
+
+type CodeMark = { t: string; bg: string; fg: string; border?: string };
+
+const RX: Record<Exclude<Lang, 'text'>, RegExp> = {
+  rust: /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b(?:fn|let|mut|pub|while|if|else|return|match|enum|struct|use|true|false|requires|ensures|invariant|decreases|forall|exists|proof|spec|open|int|nat)\b)|(==>|&&&|\|\||&&|=>|@)|(\b\d+\b)/g,
+  yaml: /(#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')|(\b[a-z_]+::\d+\.\d+\b)|(\b(?:true|false|null)\b)|(\b\d+(?:\.\d+)*\b)|([[\]{},|>])/g,
+  bash: /(#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')|((?:^|\s)--?[A-Za-z][\w-]*(?:=\S+)?)|(\|\||&&|\||\\$)|(\b\d+\b)/g,
+  json: /("(?:[^"\\]|\\.)*")(?=\s*:)|("(?:[^"\\]|\\.)*")|(\b(?:true|false|null)\b)|(-?\b\d+(?:\.\d+)?\b)|([{}[\],:])/g,
+  python: /(#.*$)|("(?:[^"\\]|\\.)*"|'[^']*')|(\b(?:from|import|def|return|for|in|if|else|with|as|print|True|False|None)\b)|(\b[A-Za-z_]\w*(?=\())|(\b\d+\b)/g,
+  toml: /(#.*$)|("(?:[^"\\]|\\.)*")|(\b(?:true|false)\b)|(\b\d+\b)|([[\]{},=])/g,
+  kql: /(\/\/.*$)|("(?:[^"\\]|\\.)*"|`[^`]*`)|(\b(?:where|project|summarize|extend|let|dynamic|by|count|has|has_any|in~|and|or|not|search|stats|values|NOT|IN|as|take|join|min|max)\b)|(=~|==|!in~|!=)|(\|)|(\b\d+\b)/g,
+};
+const RX_COLORS: Record<Exclude<Lang, 'text'>, (keyof Tone)[]> = {
+  rust: ['com', 'str', 'kw', 'punc', 'num'],
+  yaml: ['com', 'str', 'kw', 'kw', 'num', 'punc'],
+  bash: ['com', 'str', 'flag', 'punc', 'num'],
+  json: ['key', 'str', 'kw', 'num', 'punc'],
+  python: ['com', 'str', 'kw', 'key', 'num'],
+  kql: ['com', 'str', 'kw', 'punc', 'punc', 'num'],
+  toml: ['com', 'str', 'kw', 'num', 'punc'],
+};
+
+function tokenize(text: string, lang: Lang, tone: Tone, base: string, keyBase: string): ReactNode[] {
+  if (lang === 'text' || !text) return text ? [<span key={keyBase} style={{ color: base }}>{text}</span>] : [];
+  const rx = new RegExp(RX[lang].source, 'g');
+  const colors = RX_COLORS[lang];
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = rx.exec(text)) !== null) {
+    if (m[0] === '') {
+      rx.lastIndex++;
+      continue;
+    }
+    if (m.index > last) out.push(<span key={`${keyBase}-p${i++}`} style={{ color: base }}>{text.slice(last, m.index)}</span>);
+    const g = m.slice(1).findIndex((v) => v !== undefined);
+    out.push(<span key={`${keyBase}-t${i++}`} style={{ color: tone[colors[g] ?? 'fg'] }}>{m[0]}</span>);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(<span key={`${keyBase}-e${i++}`} style={{ color: base }}>{text.slice(last)}</span>);
+  return out;
+}
+
+function withMarks(text: string, lang: Lang, tone: Tone, base: string, marks: CodeMark[] | undefined, keyBase: string): ReactNode[] {
+  if (!marks?.length) return tokenize(text, lang, tone, base, keyBase);
+  const out: ReactNode[] = [];
+  let rest = text;
+  let n = 0;
+  while (rest.length) {
+    let hit: { i: number; mk: CodeMark } | null = null;
+    for (const mk of marks) {
+      const i = rest.indexOf(mk.t);
+      if (i >= 0 && (!hit || i < hit.i)) hit = { i, mk };
+    }
+    if (!hit) {
+      out.push(...tokenize(rest, lang, tone, base, `${keyBase}-r${n++}`));
+      break;
+    }
+    if (hit.i > 0) out.push(...tokenize(rest.slice(0, hit.i), lang, tone, base, `${keyBase}-r${n++}`));
+    out.push(
+      <span key={`${keyBase}-m${n++}`} style={{ background: hit.mk.bg, color: hit.mk.fg, border: hit.mk.border, borderRadius: 5, padding: '1px 5px', margin: '0 -1px' }}>
+        {hit.mk.t}
+      </span>,
+    );
+    rest = rest.slice(hit.i + hit.mk.t.length);
+  }
+  return out;
+}
+
+function renderLine(line: string, lang: Lang, tone: Tone, marks: CodeMark[] | undefined, k: string): ReactNode[] {
+  if (lang === 'yaml') {
+    const m = line.match(/^(\s*(?:-\s+)?)([A-Za-z_&][\w&.-]*)(:)(\s.*|$)/);
+    if (m) {
+      return [
+        <span key={`${k}-i`} style={{ color: tone.punc }}>{m[1]}</span>,
+        <span key={`${k}-k`} style={{ color: tone.key }}>{m[2]}</span>,
+        <span key={`${k}-c`} style={{ color: tone.punc }}>{m[3]}</span>,
+        ...withMarks(m[4], lang, tone, tone.fg, marks, `${k}-v`),
+      ];
+    }
+  }
+  if (lang === 'toml') {
+    const sec = line.match(/^(\s*\[\[?)([^\]]+)(\]\]?\s*)$/);
+    if (sec) {
+      return [
+        <span key={`${k}-a`} style={{ color: tone.punc }}>{sec[1]}</span>,
+        <span key={`${k}-n`} style={{ color: tone.key, fontWeight: 600 }}>{sec[2]}</span>,
+        <span key={`${k}-b`} style={{ color: tone.punc }}>{sec[3]}</span>,
+      ];
+    }
+    const kv = line.match(/^(\s*)([\w".-]+)(\s*=\s*)(.*)$/);
+    if (kv) {
+      return [
+        <span key={`${k}-i`}>{kv[1]}</span>,
+        <span key={`${k}-k`} style={{ color: tone.key }}>{kv[2]}</span>,
+        <span key={`${k}-e`} style={{ color: tone.punc }}>{kv[3]}</span>,
+        ...withMarks(kv[4], lang, tone, tone.fg, marks, `${k}-v`),
+      ];
+    }
+  }
+  if (lang === 'bash') {
+    const p = line.match(/^(\$ )(\S+)(.*)$/);
+    if (p) {
+      return [
+        <span key={`${k}-p`} style={{ color: tone.com }}>{p[1]}</span>,
+        <span key={`${k}-c`} style={{ color: tone.cmd, fontWeight: 600 }}>{p[2]}</span>,
+        ...withMarks(p[3], lang, tone, tone.fg, marks, `${k}-r`),
+      ];
+    }
+    return withMarks(line, line.trimStart().startsWith('#') ? 'bash' : 'text', tone, tone.out, marks, k);
+  }
+  return withMarks(line, lang, tone, tone.fg, marks, k);
+}
+
+const Code = ({
+  code,
+  lang = 'text',
+  title,
+  tag,
+  variant = 'paper',
+  size = 22,
+  lh = 1.55,
+  marks,
+  style,
+  bodyStyle,
+}: {
+  code: string;
+  lang?: Lang;
+  title?: ReactNode;
+  tag?: string;
+  variant?: Variant;
+  size?: number;
+  lh?: number;
+  marks?: CodeMark[];
+  style?: CSSProperties;
+  bodyStyle?: CSSProperties;
+}) => {
+  const tone = TONE[variant];
+  const s = SURF[variant];
+  const lines = code.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n');
+  return (
+    <div style={{ background: s.bg, border: `1px solid ${s.line}`, borderRadius: 14, display: 'flex', flexDirection: 'column', ...style }}>
+      {(title || tag) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '11px 18px', background: s.head, borderBottom: `1px solid ${s.line}`, borderRadius: '14px 14px 0 0', fontFamily: MONO, fontSize: 16, color: s.tag }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: s.title }}>{title}</span>
+          {tag && <span>{tag}</span>}
+        </div>
+      )}
+      <div style={{ padding: '16px 20px', fontFamily: MONO, fontSize: size, lineHeight: lh, whiteSpace: 'pre', color: tone.fg, letterSpacing: 0, fontVariantLigatures: 'none', ...bodyStyle }}>
+        {lines.map((l, i) => (
+          <div key={i} style={{ minHeight: `${lh}em` }}>
+            {renderLine(l, lang, tone, marks, `l${i}`)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // ── The ASCII tide: FLIP fluid (after Matthias Müller / Ten Minute Physics) ──
 // Ported from opentide.org's hero. Glyphs are detection content; the fluid only
 // decides which of them are lit. Live on the active page only; every other
@@ -1433,8 +1605,8 @@ const Struck = ({ text, plain, delay }: { text: string; plain: string; delay: nu
 );
 
 const SafeRust: Page = () => (
-  <Frame chapter={['01', 'safe rust']} source="opentide/Cargo.toml [workspace.lints] unsafe_code = forbid · MSRC 2019, Chromium 2020 memory-safety reports">
-    <NetTag n={1} name="100% safe Rust · data-oriented design" />
+  <Frame chapter={['01', 'safe rust']} source="opentide/Cargo.toml unsafe_code = forbid · MSRC 2019 · Chromium 2020 · NSA Software Memory Safety 2022 · CISA 2023">
+    <NetTag n={1} name="100% safe Rust" />
     <H>Whole families of bugs can't even be written.</H>
     <div style={{ display: 'flex', gap: 80, marginTop: 46, flex: 1 }}>
       <div style={{ width: 640, display: 'flex', flexDirection: 'column' }}>
@@ -1459,9 +1631,9 @@ const SafeRust: Page = () => (
         <Struck text="Data race" plain="two threads changing one value at once" delay={900} />
         <Struck text="Null pointer crash" plain="the 'billion-dollar mistake'" delay={1100} />
         <div {...rise(1300)} style={{ ...rise(1300).style, marginTop: 'auto', padding: '20px 24px', background: C.paper, borderRadius: 16, display: 'flex', gap: 18, alignItems: 'flex-start' }}>
-          <Icon name="flow" size={34} color={BLUE} style={{ marginTop: 4 }} />
+          <Icon name="globe" size={34} color={BLUE} style={{ marginTop: 4 }} />
           <span style={{ fontSize: 25, lineHeight: 1.45, color: INK, letterSpacing: '-0.01em' }}>
-            <b style={{ fontWeight: 700 }}>Data-oriented design.</b> Plain data flows through small steps with no hidden state. Each step is easy to test, and easy to <A>prove</A>.
+            <b style={{ fontWeight: 700 }}>Not just us.</b> The NSA and CISA urge memory-safe languages. Android, Windows, Linux and AWS ship Rust.
           </span>
         </div>
       </div>
@@ -2219,6 +2391,349 @@ const Numbers: Page = () => (
   </Frame>
 );
 
+// ─────────────────────────────────────────────────────────────────────────────
+// NET 01 (deeper) — why safe Rust is sound: the design decisions
+// ─────────────────────────────────────────────────────────────────────────────
+const Decision = ({ name, how, stops, delay, first }: { name: string; how: ReactNode; stops: string; delay: number; first?: boolean }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'grid', gridTemplateColumns: '360px 1fr 420px', alignItems: 'center', gap: 36, padding: '15px 0', borderTop: first ? `2.5px solid ${BLUE}` : `1px solid ${C.line}` }}>
+    <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: INK }}>{name}</span>
+    <span style={{ fontSize: 24, lineHeight: 1.35, color: C.muted, letterSpacing: '-0.01em' }}>{how}</span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: MONO, fontSize: 19, color: C.green }}>
+      <Icon name="x" size={20} color={C.green} stroke={2.6} />
+      {stops}
+    </span>
+  </div>
+);
+
+const RustDesign: Page = () => (
+  <Frame chapter={['01', 'safe rust']} source="The Rust Reference · doc.rust-lang.org/book (ownership, Option, Result, match, traits, Send/Sync)">
+    <H>Rust was designed so that mistakes don't compile.</H>
+    <Lead maxWidth={1640}>Seven decisions in the language do the work a reviewer would do, on every line, every time.</Lead>
+    <div style={{ display: 'grid', gridTemplateColumns: '360px 1fr 420px', gap: 36, marginTop: 40, paddingBottom: 10, fontFamily: MONO, fontSize: 18, color: C.dim }}>
+      <span>the decision</span>
+      <span>in plain words</span>
+      <span>what it rules out</span>
+    </div>
+    <Decision first name="Ownership" how="Every value has one owner and is freed exactly once, with no garbage collector." stops="use-after-free, double free" delay={100} />
+    <Decision name="Borrowing" how="Many readers or one writer, never both, and the compiler checks it across threads." stops="data races" delay={180} />
+    <Decision name="No null" how={<>A value that may be missing is an <M>Option</M>: the code must say what happens when it is empty.</>} stops="null-pointer crashes" delay={260} />
+    <Decision name="Errors are values" how={<>A failure is a <M>Result</M> the caller has to handle. Nothing is thrown past it unseen.</>} stops="silent, unhandled failures" delay={340} />
+    <Decision name="Exhaustive match" how="Every case of a choice must be handled. Add a new case and the compiler lists every place to update." stops="forgotten cases" delay={420} />
+    <Decision name="Immutable by default" how={<>Data changes only where the code says <M>mut</M>.</>} stops="surprise side effects" delay={500} />
+    <Decision name="Traits, not inheritance" how="Behaviour is composed from small pieces, not inherited down a class tree." stops="fragile class hierarchies" delay={580} />
+  </Frame>
+);
+
+// The compiler as a reviewer: three real compiler errors (rustc 1.99.1).
+type ELine = { t: string; k?: 'err' | 'note' | 'dim' };
+const ErrTerm = ({ lines }: { lines: ELine[] }) => (
+  <div style={{ background: NV.bg, border: `1px solid ${NV.line}`, borderRadius: 14, display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', background: NV.head, borderBottom: `1px solid ${NV.line}`, borderRadius: '14px 14px 0 0', fontFamily: MONO, fontSize: 15, color: NV.muted }}>
+      <Icon name="terminal" size={16} color={NV.foam} />
+      <span>cargo build</span>
+      <span style={{ marginLeft: 'auto', color: NV.dim }}>rustc 1.99.1</span>
+    </div>
+    <div style={{ padding: '12px 16px', fontFamily: MONO, fontSize: 17, lineHeight: 1.55, whiteSpace: 'pre', fontVariantLigatures: 'none' }}>
+      {lines.map((l, i) => (
+        <div key={i} style={{ color: l.k === 'err' ? NV.bad : l.k === 'note' ? NV.foam : l.k === 'dim' ? NV.dim : NV.ink, fontWeight: l.k === 'err' ? 600 : 400 }}>
+          {l.t}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const Caught = ({ title, kind, code, lines, delay }: { title: string; kind: string; code: string; lines: ELine[]; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ fontFamily: MONO, fontSize: 18, color: ACC }}>{kind}</span>
+      <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: INK }}>{title}</span>
+    </div>
+    <Code lang="rust" code={code} size={17} lh={1.5} style={{ height: 196 }} />
+    <ErrTerm lines={lines} />
+  </div>
+);
+
+const Compiler: Page = () => (
+  <Frame chapter={['01', 'safe rust']} source="real compiler output: rustc 1.99.1 (the workspace's pinned toolchain), --edition 2024 · errors E0599, E0499, E0004">
+    <H>The compiler is the first reviewer.</H>
+    <Lead maxWidth={1640}>Three classic bugs. In many languages each one ships and fails in production. In Rust, none of them builds.</Lead>
+    <div style={{ display: 'flex', gap: 36, marginTop: 36 }}>
+      <Caught
+        kind="no null"
+        title="A host with no owner"
+        delay={100}
+        code={`let owner = owner_of("srv-01");
+// owner may be missing
+println!("{}", owner.to_uppercase());`}
+        lines={[
+          { t: 'error[E0599]: no method named', k: 'err' },
+          { t: '  `to_uppercase` found for enum', k: 'err' },
+          { t: '  `Option<T>` in the current scope', k: 'err' },
+          { t: 'note: the method `to_uppercase`', k: 'note' },
+          { t: '  exists on the type `String`', k: 'note' },
+        ]}
+      />
+      <Caught
+        kind="thread safety"
+        title="Two threads, one list"
+        delay={250}
+        code={`let mut alerts = Vec::new();
+let worker = thread::spawn(
+    || alerts.push("lsass access"));
+alerts.push("procdump");`}
+        lines={[
+          { t: 'error[E0499]: cannot borrow `alerts`', k: 'err' },
+          { t: '  as mutable more than once at a time', k: 'err' },
+          { t: '5 |     alerts.push("procdump");', k: 'dim' },
+          { t: '  |     ^^^^^^ second mutable borrow', k: 'note' },
+          { t: '  |            occurs here', k: 'note' },
+        ]}
+      />
+      <Caught
+        kind="exhaustive match"
+        title="A status nobody handled"
+        delay={400}
+        code={`enum Status { Experimental, Staging,
+              Production, Deprecated }
+match s {
+    Status::Experimental => false,
+    Status::Staging => true,
+    Status::Production => true,
+}`}
+        lines={[
+          { t: 'error[E0004]: non-exhaustive patterns:', k: 'err' },
+          { t: '  `Status::Deprecated` not covered', k: 'err' },
+          { t: '3 |     match s {', k: 'dim' },
+          { t: '  |           ^ pattern', k: 'note' },
+          { t: '  |  `Status::Deprecated` not covered', k: 'note' },
+        ]}
+      />
+    </div>
+    <div {...rise(700)} style={{ ...rise(700).style, marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 18, fontSize: 26, color: C.muted, letterSpacing: '-0.01em' }}>
+      <Icon name="agent" size={30} color={BLUE} />
+      <span>
+        For an agent this is the perfect loop: an exact message, a line number and often the fix, <A>seconds after writing the bug</A>.
+      </span>
+    </div>
+  </Frame>
+);
+
+// Data, not class hierarchies.
+const OBox = ({ x, y, w, label, bad }: { x: number; y: number; w: number; label: string; bad?: boolean }) => (
+  <div style={{ position: 'absolute', left: x, top: y, width: w, height: 56, borderRadius: 10, border: `1.5px solid ${bad ? C.redLine : C.line2}`, background: bad ? C.redSoft : '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 17, color: bad ? C.red : C.muted, whiteSpace: 'nowrap' }}>
+    {label}
+  </div>
+);
+
+const DStep = ({ x, name, delay }: { x: number; name: string; delay: number }) => (
+  <div className="ot ot-pop" style={{ animationDelay: `${delay}ms`, position: 'absolute', left: x, top: 222, width: 150, height: 64, borderRadius: 12, background: BLUE, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 19, fontWeight: 600 }}>
+    {name}
+  </div>
+);
+
+const DataNotObjects: Page = () => (
+  <Frame chapter={['01', 'safe rust']} source="opentide/crates/AGENTS.md (engines are I/O-free) · xtask/layers.toml (crates depend only downward) · cargo xtask check-layers">
+    <H>Plain data, small steps. No class trees.</H>
+    <Lead maxWidth={1640}>Object-oriented code hides behaviour in deep inheritance trees. opentide keeps data plain and the steps over it small and separate.</Lead>
+    <div style={{ display: 'flex', gap: 80, marginTop: 44 }}>
+      <div style={{ width: 760, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+          <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: C.subtle }}>Class hierarchy</span>
+          <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>illustrative</span>
+        </div>
+        <div style={{ position: 'relative', height: 330 }}>
+          <svg width={760} height={330} style={{ position: 'absolute', inset: 0 }}>
+            <path d="M380 56 L190 112 M380 56 L570 112 M190 168 L95 224 M190 168 L285 224 M570 168 L475 224 M570 168 L665 224" stroke={C.line2} strokeWidth={2} fill="none" />
+          </svg>
+          <OBox x={270} y={0} w={220} label="BaseRule" bad />
+          <OBox x={80} y={112} w={220} label="ScheduledRule" />
+          <OBox x={460} y={112} w={220} label="StreamingRule" />
+          <OBox x={0} y={224} w={190} label="SentinelRule" bad />
+          <OBox x={200} y={224} w={170} label="SplunkRule" bad />
+          <OBox x={390} y={224} w={170} label="ElasticRule" bad />
+          <OBox x={580} y={224} w={180} label="DefenderRule" bad />
+        </div>
+        <span style={{ fontSize: 24, lineHeight: 1.4, color: C.muted }}>
+          Change the parent and children far away break. Every object carries hidden state, so a test has to rebuild the whole tree.
+        </span>
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+          <span style={{ fontSize: 30, fontWeight: 720, letterSpacing: '-0.025em', color: ACC }}>Data-oriented</span>
+          <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>how opentide is built · simplified</span>
+        </div>
+        <div style={{ position: 'relative', height: 330 }}>
+          <div {...fade(150)} style={{ ...fade(150).style, position: 'absolute', left: 0, top: 0, width: 520 }}>
+            <Code
+              lang="rust"
+              size={18}
+              lh={1.45}
+              code={`struct Rule {
+    id: Uuid,
+    platform: Platform,
+    query: String,
+    status: Status,
+}`}
+            />
+          </div>
+          <svg width={840} height={330} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+            <path className="ot ot-draw" pathLength={1} d="M40 200 L40 254 L800 254" stroke={BLUE} strokeWidth={2.5} fill="none" style={{ animationDelay: '300ms' }} />
+          </svg>
+          <DStep x={70} name="parse" delay={500} />
+          <DStep x={260} name="validate" delay={650} />
+          <DStep x={450} name="compile" delay={800} />
+          <DStep x={640} name="deploy" delay={950} />
+        </div>
+        <span style={{ fontSize: 24, lineHeight: 1.4, color: C.muted }}>
+          Each step takes data in and gives data out. The engine does no I/O at all, so every step can be <A>tested alone, and proved</A>.
+        </span>
+      </div>
+    </div>
+  </Frame>
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NET 06 (deeper) — what a proof says, and how Verus checks it
+// ─────────────────────────────────────────────────────────────────────────────
+const Callout = ({ top, tag, children, delay }: { top: number; tag: string; children: ReactNode; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, position: 'absolute', left: 0, top, width: 560, display: 'flex', gap: 18 }}>
+    <div style={{ width: 4, borderRadius: 2, background: BLUE, flex: '0 0 auto' }} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ fontFamily: MONO, fontSize: 18, color: ACC }}>{tag}</span>
+      <span style={{ fontSize: 27, lineHeight: 1.38, color: INK, letterSpacing: '-0.015em' }}>{children}</span>
+    </div>
+  </div>
+);
+
+const VerusPromise: Page = () => (
+  <Frame chapter={['06', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (scrub, #2632) · used by the redactor, opentide share, connectors and recordings">
+    <H>A promise, written next to the code.</H>
+    <Lead maxWidth={1640}>
+      Every log, report and recording opentide writes passes through one function that hides secrets. Its contract says what it must do <A>for every possible input</A>.
+    </Lead>
+    <div style={{ display: 'flex', gap: 64, marginTop: 40 }}>
+      <div {...fade(100)} style={{ ...fade(100).style, width: 1056 }}>
+        <Code
+          lang="rust"
+          size={21}
+          lh={1.62}
+          title={
+            <>
+              <Icon name="lock" size={18} color={C.muted} /> crates/opentide-core/src/mask.rs
+            </>
+          }
+          tag="excerpt · comments added"
+          marks={[
+            { t: 'ensures', bg: BLUE, fg: '#FFFFFF' },
+          ]}
+          code={`pub fn scrub(text: &[u8], secrets: &[&[u8]], mask: &[u8])
+    -> (out: Vec<u8>)
+    ensures
+        // text that holds no secret comes back unchanged
+        !has_occurrence(text@, sv(secrets))
+            ==> out@ == text@,
+        // no secret is left in what opentide writes
+        !made_of_mask(sv(secrets), mask@)
+            ==> !has_occurrence(out@, sv(secrets)),
+{ … }`}
+        />
+      </div>
+      <div style={{ position: 'relative', flex: 1 }}>
+        <Callout top={0} tag="ensures" delay={400}>
+          What the function guarantees back. Verus must prove it holds for <b>every</b> text and list of secrets.
+        </Callout>
+        <Callout top={190} tag="the old code" delay={650}>
+          Replaced secrets one by one. Two overlapping secrets could leave part of a password in clear.
+        </Callout>
+        <Callout top={360} tag="now" delay={900}>
+          A leak like that would make the proof fail, and the build with it.
+        </Callout>
+      </div>
+    </div>
+  </Frame>
+);
+
+const VStage = ({ n, icon, title, sub, delay, tone }: { n: string; icon: IconName; title: string; sub: string; delay: number; tone?: 'ok' | 'bad' }) => {
+  const col = tone === 'ok' ? C.green : tone === 'bad' ? C.red : BLUE;
+  return (
+    <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, display: 'flex', flexDirection: 'column', gap: 8, padding: '18px 20px', borderRadius: 16, border: `1.5px solid ${tone ? (tone === 'ok' ? C.greenLine : C.redLine) : C.line2}`, background: tone === 'ok' ? C.greenSoft : tone === 'bad' ? C.redSoft : '#FFFFFF' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Icon name={icon} size={30} color={col} />
+        <span style={{ fontFamily: MONO, fontSize: 16, color: C.dim }}>{n}</span>
+      </div>
+      <span style={{ fontSize: 25, fontWeight: 700, letterSpacing: '-0.02em', color: tone ? col : INK }}>{title}</span>
+      <span style={{ fontSize: 20, lineHeight: 1.35, color: C.muted }}>{sub}</span>
+    </div>
+  );
+};
+
+const Legend = ({ word, children, delay }: { word: string; children: ReactNode; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', gap: 4, padding: '13px 0', borderTop: `1px solid ${C.line}` }}>
+    <span style={{ fontFamily: MONO, fontSize: 21, fontWeight: 600, color: ACC }}>{word}</span>
+    <span style={{ fontSize: 23, lineHeight: 1.35, color: C.muted }}>{children}</span>
+  </div>
+);
+
+const VerusHow: Page = () => (
+  <Frame chapter={['06', 'formal proof']} source="opentide/crates/opentide-core/src/mask.rs (matches_here) · .agents/skills/verus · docs/internal/proofs.md · cargo xtask verify">
+    <H>How Verus checks a proof.</H>
+    <div style={{ display: 'flex', alignItems: 'stretch', gap: 14, marginTop: 34 }}>
+      <VStage n="1" icon="doc" title="Code + contract" sub="Rust, with what it promises" delay={100} />
+      <Icon name="arrow" size={26} color={C.dim} style={{ alignSelf: 'center' }} />
+      <VStage n="2" icon="engine" title="Verus" sub="turns each promise into logic" delay={220} />
+      <Icon name="arrow" size={26} color={C.dim} style={{ alignSelf: 'center' }} />
+      <VStage n="3" icon="cpu" title="Z3 solver" sub="checks it for every input" delay={340} />
+      <Icon name="arrow" size={26} color={C.dim} style={{ alignSelf: 'center' }} />
+      <VStage n="4a" icon="check" title="Proved" sub="proof erased, normal build" tone="ok" delay={460} />
+      <VStage n="4b" icon="x" title="Not proved" sub="build fails on the clause" tone="bad" delay={580} />
+    </div>
+    <div style={{ display: 'flex', gap: 56, marginTop: 34 }}>
+      <div {...fade(500)} style={{ ...fade(500).style, width: 1080 }}>
+        <Code
+          lang="rust"
+          size={19}
+          lh={1.5}
+          title={
+            <>
+              <Icon name="doc" size={18} color={C.muted} /> crates/opentide-core/src/mask.rs
+            </>
+          }
+          tag="excerpt"
+          marks={[
+            { t: 'requires', bg: BLUE, fg: '#FFFFFF' },
+            { t: 'ensures', bg: BLUE, fg: '#FFFFFF' },
+            { t: 'invariant', bg: BLUE, fg: '#FFFFFF' },
+            { t: 'decreases', bg: BLUE, fg: '#FFFFFF' },
+          ]}
+          code={`/// Whether \`pat\` occurs in \`s\` at \`i\`.
+fn matches_here(s: &[u8], pat: &[u8], i: usize) -> (r: bool)
+    requires
+        i <= s.len(),
+    ensures
+        r == (pat@.len() <= s@.len() - i
+              && s@.subrange(i as int, (i + pat.len()) as int) == pat@),
+{
+    …
+    while k < pat.len()
+        invariant
+            forall|j: int| 0 <= j < k ==> s@[i as int + j] == pat@[j],
+        decreases pat.len() - k,
+    { … }
+}`}
+        />
+      </div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Legend word="requires" delay={700}>what the caller must promise</Legend>
+        <Legend word="ensures" delay={800}>what the function promises back</Legend>
+        <Legend word="invariant" delay={900}>true on every turn of the loop</Legend>
+        <Legend word="decreases" delay={1000}>the loop always ends: no hang</Legend>
+      </div>
+    </div>
+  </Frame>
+);
+
+
 Cover.transition = tideReveal;
 Close.transition = tideReveal;
 
@@ -2248,7 +2763,22 @@ One net at a time.`,
   // Safe Rust
   `Net one is the language. Microsoft and Google both found that about seventy percent of their serious security bugs are memory errors.
 Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in every crate, and the build enforces it.
-We also write the code in a data-oriented style: plain data flowing through small steps, nothing hidden. That is what makes the later nets, especially proofs, possible.`,
+We're in good company: the NSA and CISA urge memory-safe languages, and Android, Windows, Linux, AWS and Cloudflare already ship Rust in some of their most sensitive code.`,
+  // RustDesign
+  `Why is Rust so much sturdier? Because its designers made a series of decisions that turn whole families of mistakes into compile errors.
+Ownership: every value has exactly one owner and is freed exactly once, without a garbage collector. Borrowing: many readers or one writer, never both, and that rule is checked across threads, so data races don't compile.
+There is no null: a value that might be missing is an Option, and the code must say what happens when it's empty. Errors are values, not exceptions flying past you. A match must handle every case. Data is immutable unless the code says otherwise. And behaviour is composed from traits instead of inherited down a class tree.
+Each of these is a review comment the compiler makes on every line, every time.`,
+  // Compiler
+  `Here's what that looks like. These are real errors from the Rust compiler we pin, on three classic bugs.
+Left: we ask for the owner of a host, which might not exist, and use it anyway. In many languages that's a crash at three in the morning. Here it doesn't build.
+Middle: two threads add to the same list at once. That's a data race, the hardest kind of bug to reproduce. Rust refuses it.
+Right: a new rule status, Deprecated, that one function forgot. The compiler names the missing case.
+And for agents this is gold: an exact message, a line number, often the fix, seconds after the mistake.`,
+  // DataNotObjects
+  `The second half of soundness is how we structure the code. Classic object-oriented code builds deep class trees: change the parent, and children far away break, and every object carries hidden state.
+opentide is data-oriented: plain data, like this Rule, flows through small separate steps. Parse, validate, compile, deploy. The engine itself does no input or output at all; that's a rule the build checks, and so is the rule that parts only depend downward.
+Small steps with no hidden state are easy to test on their own, and, as we'll see, possible to prove.`,
   // Migration
   `In November we moved the whole product from Python to one Rust core. 17 days, done largely by agents.
 The way we did it: old and new ran side by side on 1,660 recorded behaviour cases, and every difference had to be explained. Many of those differences were bugs in the old Python.
@@ -2277,6 +2807,14 @@ By morning, findings are issues, and agents are fixing them before the team has 
   `Net six is the strongest. Tests check examples, chosen points. A bug can sit between them.
 A proof checks every input at once. For the core logic, the code that computes positions, limits, routing and redaction, we write a mathematical proof next to the code, and a checker called Verus re-proves it on every change.
 If even one input breaks the rule, the proof won't go through. And proofs cost nothing at run time: they are erased from the program.`,
+  // VerusPromise
+  `This is what a proof looks like in practice. Everything opentide writes, logs, reports, recordings, passes through one function that hides secrets.
+Next to the code is its contract. The ensures clause is the promise: text with no secret comes back unchanged, and no secret is left in what we write. Verus must prove that for every possible text and every list of secrets, of any length.
+The old code replaced secrets one at a time, and two overlapping secrets could leave part of a password in clear. With the proof in place, that bug can't come back: the build would fail.`,
+  // VerusHow
+  `How does the checking work? We write ordinary Rust plus its contract. Verus turns each promise into logic formulas, and Z3, a solver from Microsoft Research, checks them for all inputs at once. If everything is proved, the proof code is erased and we get a normal Rust build. If not, the build fails and points at the clause that doesn't hold.
+The snippet is a small real function from the same file. Requires: what the caller must promise. Ensures: what the function promises back. Invariant: something true on every turn of the loop. Decreases: a quantity that shrinks every turn, which proves the loop ends. That last one is how the proofs found thirteen hangs.
+This runs on every change in CI, in about three and a half minutes, in parallel with the tests.`,
   // Verus results
   `In two days of agent-driven work, 4 and 5 December, we proved 97 areas across 26 crates.
 That work found 57 real bugs. 42 of them were found only because a proof refused to go through. Most were silent wrong answers: a wrong result and no error, the worst kind.
@@ -2300,6 +2838,9 @@ export default [
   SixNets,
   // 01 · safe rust
   SafeRust,
+  RustDesign,
+  Compiler,
+  DataNotObjects,
   Migration,
   // 02 · tests
   Coverage,
@@ -2312,6 +2853,8 @@ export default [
   Nightly,
   // 06 · proof
   VerusIdea,
+  VerusPromise,
+  VerusHow,
   VerusResults,
   // agents + close
   Agents,
