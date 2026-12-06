@@ -1527,10 +1527,10 @@ const Cover: Page = () => (
     <h1 style={{ position: 'absolute', left: 120, top: 220, margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 'var(--osd-size-hero)', lineHeight: 0.98, letterSpacing: '-0.05em', color: INK }}>
       Fast by agents.
       <br />
-      <span style={{ color: ACC }}>Bulletproof by design.</span>
+      <span style={{ color: ACC }}>Bulletproof by construction.</span>
     </h1>
     <p style={{ position: 'absolute', left: 120, top: 520, width: 1320, margin: 0, fontSize: 32, lineHeight: 1.45, color: C.muted, letterSpacing: '-0.01em' }}>
-      How we grow opentide at agent speed while the number of bugs goes down: seven layers of defence, each catching what the one before it missed.
+      How we grow opentide at agent speed while bugs go down. Correct by construction: the build and the development system will not let a wrong change through.
     </p>
   </Stage>
 );
@@ -2130,7 +2130,7 @@ const Close: Page = () => (
       <h2 style={{ margin: 0, fontFamily: DISPLAY, fontWeight: 800, fontSize: 120, lineHeight: 1, letterSpacing: '-0.05em', color: INK }}>
         Agents write the code.
         <br />
-        <span style={{ color: ACC }}>Seven layers keep it right.</span>
+        <span style={{ color: ACC }}>The build keeps it right.</span>
       </h2>
       <div style={{ display: 'flex', gap: 48, marginTop: 56 }}>
         <CloseLink icon="globe">opentide.org</CloseLink>
@@ -2801,143 +2801,145 @@ match s {
   </Frame>
 );
 
-// Data-Oriented Programming against OOP, on one question: which platforms can run a query?
-// A class in an inheritance tree: its name and where its answer comes from.
-const TBox = ({ x, y, w, name, note, own, delay }: { x: number; y: number; w: number; name: string; note: string; own?: boolean; delay: number }) => (
-  <div className="ot ot-pop" style={{ animationDelay: `${delay}ms`, position: 'absolute', left: x, top: y, width: w, height: 48, borderRadius: 9, border: `1.5px solid ${own ? C.muted : C.line2}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
-    <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 650, color: INK }}>{name}</span>
-    <span style={{ fontFamily: MONO, fontSize: 13, color: own ? INK : C.dim }}>{note}</span>
-  </div>
-);
-
-const OopTree = () => (
-  <div style={{ position: 'relative', width: 470, height: 176, flex: '0 0 auto' }}>
-    <svg width={470} height={176} style={{ position: 'absolute', inset: 0 }}>
-      <g stroke={C.line2} strokeWidth={2} fill="none">
-        <path d="M235 48 L235 56 L80 56 L80 64 M235 56 L235 64 M235 56 L395 56 L395 64" />
-        <path d="M80 112 L80 128 M235 112 L235 128 M395 112 L395 128" />
-      </g>
-    </svg>
-    <TBox x={160} y={0} w={150} name="Platform" note="can_query: no" own delay={150} />
-    <TBox x={10} y={64} w={140} name="Siem" note="can_query: yes" own delay={300} />
-    <TBox x={165} y={64} w={140} name="Edr" note="can_query: yes" own delay={350} />
-    <TBox x={325} y={64} w={140} name="Cloud" note="from Platform" delay={400} />
-    <TBox x={10} y={128} w={140} name="Sentinel" note="from Siem" delay={550} />
-    <TBox x={165} y={128} w={140} name="CrowdStrike" note="from Edr" delay={600} />
-    <TBox x={325} y={128} w={140} name="Sysdig" note="from Platform" delay={650} />
-  </div>
-);
-
-const CAP_ROWS: [string, boolean, boolean, boolean][] = [
-  ['sentinel', true, true, true],
-  ['crowdstrike', true, false, true],
-  ['sysdig', true, false, false],
-  ['datadog', true, true, true],
+// Data-Oriented Programming, shown on opentide's own tree (ADR 0019): the same seven-node
+// document as objects linked by pointers, then as one arena of flat records.
+// The document both panels hold: name: Brute force / tags: [t1, t2].
+const HEAP: { id: number; x: number; y: number; w: number; v: string }[] = [
+  { id: 0, x: 300, y: 6, w: 120, v: 'map' },
+  { id: 1, x: 24, y: 104, w: 120, v: '"name"' },
+  { id: 2, x: 540, y: 52, w: 170, v: '"Brute force"' },
+  { id: 3, x: 120, y: 226, w: 120, v: '"tags"' },
+  { id: 4, x: 420, y: 150, w: 120, v: 'seq' },
+  { id: 5, x: 590, y: 232, w: 120, v: '"t1"' },
+  { id: 6, x: 300, y: 252, w: 120, v: '"t2"' },
 ];
-const CAP_COLS = ['deploys', 'live_check', 'query_runner'];
+const HEAP_EDGES: [number, number][] = [[0, 1], [0, 2], [0, 3], [0, 4], [4, 5], [4, 6]];
+const HB_H = 50;
 
-const CapTable = () => (
-  <div style={{ position: 'relative', fontFamily: MONO, fontSize: 16, width: 470, flex: '0 0 auto' }}>
-    <div className="ot ot-grow" style={{ animationDelay: '1100ms', position: 'absolute', left: 344, width: 126, top: 0, bottom: 0, borderRadius: 8, background: C.blueSoft, border: `1.5px solid ${BLUE}`, boxSizing: 'border-box' }} />
-    <div style={{ position: 'relative', display: 'flex', height: 30, alignItems: 'center', fontSize: 14, borderBottom: `1px solid ${C.line2}` }}>
-      <span style={{ width: 128, color: C.muted, paddingLeft: 4 }}>id</span>
-      {CAP_COLS.map((c, j) => (
-        <span key={c} style={{ width: j === 2 ? 126 : 108, textAlign: 'center', color: j === 2 ? ACC : C.muted, fontWeight: j === 2 ? 650 : 400 }}>{c}</span>
-      ))}
-    </div>
-    {CAP_ROWS.map(([id, ...caps], i) => (
-      <div key={id} {...fade(300 + i * 90)} style={{ ...fade(300 + i * 90).style, position: 'relative', display: 'flex', height: 30, alignItems: 'center', borderBottom: `1px solid ${C.line}` }}>
-        <span style={{ width: 128, color: INK, paddingLeft: 4 }}>{id}</span>
-        {caps.map((on, j) => (
-          <span key={j} style={{ width: j === 2 ? 126 : 108, textAlign: 'center', color: on ? (j === 2 ? ACC : INK) : C.dim, fontWeight: j === 2 ? 650 : 400 }}>{on ? 'true' : 'false'}</span>
-        ))}
-      </div>
-    ))}
-    <div style={{ position: 'relative', height: 26, display: 'flex', alignItems: 'center', fontSize: 13, color: C.dim, paddingLeft: 4 }}>… 10 more rows</div>
-  </div>
-);
-
-// A numbered note beside a panel's picture: what the data is, where behaviour lives.
-const PNote = ({ n, accent, children, delay }: { n: string; accent?: boolean; children: ReactNode; delay: number }) => (
-  <div {...fade(delay)} style={{ ...fade(delay).style, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-    <span style={{ flex: '0 0 auto', width: 24, height: 24, borderRadius: 12, marginTop: 1, background: accent ? BLUE : C.paper2, color: accent ? '#FFFFFF' : C.muted, fontFamily: MONO, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>
-    <span style={{ fontSize: 19, lineHeight: 1.3, color: INK, letterSpacing: '-0.01em' }}>{children}</span>
-  </div>
-);
-
-const Panel = ({ title, tag, accent, picture, notes, code, answer, delay }: { title: string; tag: string; accent?: boolean; picture: ReactNode; notes: ReactNode; code: ReactNode; answer: ReactNode; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, minWidth: 0, padding: '18px 24px 18px', borderRadius: 18, border: `1.5px solid ${accent ? BLUE : C.line2}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 14 }}>
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-      <span style={{ fontSize: 30, fontWeight: 740, letterSpacing: '-0.025em', color: accent ? ACC : INK }}>{title}</span>
-      <span style={{ fontFamily: MONO, fontSize: 15, color: C.dim }}>{tag}</span>
-    </div>
-    <div style={{ display: 'flex', gap: 22, alignItems: 'center', height: 184 }}>
-      {picture}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>{notes}</div>
-    </div>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
-      <span style={{ fontFamily: MONO, fontSize: 18, color: accent ? ACC : INK, whiteSpace: 'nowrap' }}>{code}</span>
-      <span style={{ fontSize: 20, color: C.muted }}>{answer}</span>
-    </div>
-  </div>
-);
-
-const VS_ROWS: [string, string, string][] = [
-  ['adding a platform', 'a new subclass, and a later change to its parent changes it too', 'one new row; every list of platforms picks it up'],
-  ['testing', 'build the objects and their state first', 'give data in, check the data that comes out'],
-  ['proving', 'hard: the behaviour is spread across a class tree', 'Verus proves the table: 14 rows, no id twice'],
-];
-
-const DataNotObjects: Page = () => (
-  <Frame chapter={['01', 'safe rust']} source="opentide/crates/opentide-schema/src/platforms.rs (Platform, PLATFORMS, select; proved #2613) · AGENTS.md (the platform table) · class tree illustrative">
-    <H>Data-Oriented Programming: data apart from code.</H>
-    <Lead maxWidth={1680}>Most software is object-oriented. Here is the same question both ways: which platforms can run a query?</Lead>
-    <div style={{ display: 'flex', gap: 40, marginTop: 28 }}>
-      <Panel
-        title="Object-oriented (OOP)"
-        tag="the common way · illustrative"
-        delay={100}
-        picture={<OopTree />}
-        notes={
-          <>
-            <PNote n="1" delay={700}>Data is hidden inside each object.</PNote>
-            <PNote n="2" delay={800}>Behaviour is a method, often inherited from a parent.</PNote>
-            <PNote n="3" delay={900}>Objects can change their own state.</PNote>
-          </>
-        }
-        code={<>[p for p in platforms if p.can_query()]</>}
-        answer="14 calls; each may climb to a parent class to find its answer."
-      />
-      <Panel
-        title="Data-oriented (DOP)"
-        tag="opentide · real code"
-        accent
-        delay={250}
-        picture={<CapTable />}
-        notes={
-          <>
-            <PNote n="1" accent delay={1000}>Data is plain: one row per platform, every fact in view.</PNote>
-            <PNote n="2" accent delay={1100}>Behaviour is a separate function that reads it.</PNote>
-            <PNote n="3" accent delay={1200}>The table is a constant: nothing changes it.</PNote>
-          </>
-        }
-        code={<>select(|p| p.query_runner)</>}
-        answer="12 of 14: one column of one table, the same answer everywhere."
-      />
-    </div>
-    <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', fontFamily: MONO, fontSize: 16, color: C.dim, paddingBottom: 6 }}>
-        <span style={{ width: 240 }} />
-        <span style={{ flex: 1 }}>OOP</span>
-        <span style={{ flex: 1, color: ACC }}>DOP, in opentide</span>
-      </div>
-      {VS_ROWS.map(([what, oop, dop], i) => (
-        <div key={what} {...rise(1300 + i * 120)} style={{ ...rise(1300 + i * 120).style, display: 'flex', alignItems: 'center', height: 50, borderTop: `1px solid ${C.line}` }}>
-          <span style={{ width: 240, fontFamily: MONO, fontSize: 18, color: C.muted }}>{what}</span>
-          <span style={{ flex: 1, fontSize: 22, color: C.muted, letterSpacing: '-0.01em', paddingRight: 24 }}>{oop}</span>
-          <span style={{ flex: 1, fontSize: 22, color: INK, fontWeight: 600, letterSpacing: '-0.01em' }}>{dop}</span>
+const HeapPicture = () => {
+  const c = (i: number) => ({ x: HEAP[i].x + HEAP[i].w / 2, y: HEAP[i].y + HB_H / 2 });
+  return (
+    <div style={{ position: 'relative', width: 730, height: 304, borderRadius: 12, background: `radial-gradient(${C.line2} 1.1px, transparent 1.3px) 0 0 / 22px 22px` }}>
+      <svg width={730} height={304} style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+        <defs>
+          <marker id="ptr" viewBox="0 0 10 10" refX={9} refY={5} markerWidth={7} markerHeight={7} orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill={C.muted} />
+          </marker>
+        </defs>
+        {HEAP_EDGES.map(([f, t], i) => {
+          const A = c(f);
+          const B = c(t);
+          const mx = (A.x + B.x) / 2 + (i % 2 ? 40 : -40);
+          const my = (A.y + B.y) / 2 - 20;
+          return <path key={i} className="ot ot-draw" style={{ animationDelay: `${600 + i * 120}ms` }} d={`M${A.x} ${A.y} Q${mx} ${my} ${B.x} ${B.y}`} stroke={C.muted} strokeWidth={1.6} fill="none" strokeDasharray="5 4" markerEnd="url(#ptr)" />;
+        })}
+      </svg>
+      {HEAP.map((n) => (
+        <div key={n.id} className="ot ot-pop" style={{ animationDelay: `${150 + n.id * 70}ms`, position: 'absolute', left: n.x, top: n.y, width: n.w, height: HB_H, borderRadius: 9, border: `1.5px solid ${C.muted}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+          <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, color: INK }}>{n.v}</span>
+          <span style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>Arc&lt;Node&gt; #{n.id}</span>
         </div>
       ))}
+    </div>
+  );
+};
+
+const RECS: [string, string][] = [
+  ['map', 'kids 0–3'],
+  ['str', '"name"'],
+  ['str', '"Brute force"'],
+  ['str', '"tags"'],
+  ['seq', 'kids 4–5'],
+  ['str', '"t1"'],
+  ['str', '"t2"'],
+];
+const KIDS = [1, 2, 3, 4, 5, 6];
+const TEXT = ['name', 'Brute force', 'tags', 't1', 't2'];
+const AX = 76; // where the buffers start, after their labels
+const RW = 92; // a record's width
+
+const ArenaPicture = () => (
+  <div style={{ position: 'relative', width: 730, height: 304 }}>
+    <svg width={730} height={304} style={{ position: 'absolute', inset: 0 }}>
+      <path className="ot ot-draw" style={{ animationDelay: '1300ms' }} d={`M${AX + RW / 2 - 4} 96 C${AX + 40} 132 ${AX + 140} 124 ${AX + 140} 152`} stroke={BLUE} strokeWidth={2} fill="none" />
+      <path className="ot ot-draw" style={{ animationDelay: '1450ms' }} d={`M${AX + 4 * RW + RW / 2 - 4} 96 C${AX + 4 * RW + 40} 128 ${AX + 4 * 66 + 66} 124 ${AX + 4 * 66 + 66} 152`} stroke={BLUE} strokeWidth={2} fill="none" />
+    </svg>
+    <span style={{ position: 'absolute', left: 0, top: 26, fontFamily: MONO, fontSize: 15, color: ACC }}>recs</span>
+    <span style={{ position: 'absolute', left: 0, top: 166, fontFamily: MONO, fontSize: 15, color: ACC }}>kids</span>
+    <span style={{ position: 'absolute', left: 0, top: 248, fontFamily: MONO, fontSize: 15, color: ACC }}>text</span>
+    <div style={{ position: 'absolute', left: AX, top: 0, display: 'flex' }}>
+      {RECS.map(([k, p], i) => (
+        <div key={i} className="ot ot-fade" style={{ animationDelay: `${700 + i * 80}ms`, width: RW, height: 92, boxSizing: 'border-box', border: `1.5px solid ${BLUE}`, marginLeft: i ? -1.5 : 0, background: i === 0 || i === 4 ? C.blueSoft : '#FFFFFF', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 2, borderRadius: i === 0 ? '8px 0 0 8px' : i === RECS.length - 1 ? '0 8px 8px 0' : 0 }}>
+          <span style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>{i}</span>
+          <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 650, color: ACC }}>{k}</span>
+          <span style={{ fontFamily: MONO, fontSize: 12, color: INK, whiteSpace: 'nowrap' }}>{p.length > 10 ? `${p.slice(0, 8)}…"` : p}</span>
+        </div>
+      ))}
+    </div>
+    <div style={{ position: 'absolute', left: AX, top: 152, display: 'flex' }}>
+      {KIDS.map((k, j) => (
+        <div key={j} className="ot ot-fade" style={{ animationDelay: `${1300 + j * 60}ms`, width: 66, height: 46, boxSizing: 'border-box', border: `1.5px solid ${BLUE}`, marginLeft: j === 0 ? 0 : j === 4 ? 14 : -1.5, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 18, color: INK, borderRadius: j === 0 || j === 4 ? '8px 0 0 8px' : j === 3 || j === 5 ? '0 8px 8px 0' : 0 }}>
+          {k}
+        </div>
+      ))}
+      <span style={{ marginLeft: 16, alignSelf: 'center', fontFamily: MONO, fontSize: 13, color: C.dim, lineHeight: 1.35 }}>
+        ids,
+        <br />
+        not pointers
+      </span>
+    </div>
+    <div className="ot ot-fade" style={{ animationDelay: '1600ms', position: 'absolute', left: AX, top: 236, display: 'flex', border: `1.5px solid ${BLUE}`, borderRadius: 8, overflow: 'hidden' }}>
+      {TEXT.map((t, i) => (
+        <span key={i} style={{ padding: '10px 9px', fontFamily: MONO, fontSize: 18, color: INK, borderLeft: i ? `1px dashed ${C.blueLine}` : 'none', whiteSpace: 'pre' }}>{t}</span>
+      ))}
+    </div>
+  </div>
+);
+
+const MemPanel = ({ title, tag, accent, picture, chips, delay }: { title: string; tag: string; accent?: boolean; picture: ReactNode; chips: string[]; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, minWidth: 0, padding: '18px 24px 18px', borderRadius: 18, border: `1.5px solid ${accent ? BLUE : C.line2}`, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+      <span style={{ fontSize: 29, fontWeight: 740, letterSpacing: '-0.025em', color: accent ? ACC : INK }}>{title}</span>
+      <span style={{ fontFamily: MONO, fontSize: 15, color: C.dim }}>{tag}</span>
+    </div>
+    {picture}
+    <div style={{ display: 'flex', gap: 10 }}>
+      {chips.map((c) => (
+        <span key={c} style={{ padding: '6px 12px', borderRadius: 8, fontFamily: MONO, fontSize: 16, color: accent ? ACC : C.muted, background: accent ? C.blueSoft : C.paper, border: `1px solid ${accent ? C.blueLine : C.line}` }}>{c}</span>
+      ))}
+    </div>
+  </div>
+);
+
+const DataNotObjects: Page = () => (
+  <Frame chapter={['01', 'safe rust']} source="opentide/docs/internal/adr/0019-node-arena.md (bench: 1,100 rule files, measured) · crates/opentide-core/src/tree/arena.rs (Nodes; proved #2605)">
+    <H>Data-Oriented Programming: design the data first.</H>
+    <Lead maxWidth={1700}>Every rule file becomes a tree in memory. The same tree, held two ways: as objects, and as data.</Lead>
+    <div style={{ display: 'flex', gap: 40, marginTop: 26 }}>
+      <MemPanel
+        title="Objects linked by pointers"
+        tag="the OOP way · opentide's tree until ADR 0019"
+        delay={100}
+        picture={<HeapPicture />}
+        chips={['1 allocation per node', 'follow pointers', 'changed in place']}
+      />
+      <MemPanel
+        title="One arena of plain records"
+        tag="data-oriented · opentide today"
+        accent
+        delay={250}
+        picture={<ArenaPicture />}
+        chips={['3 buffers per file', 'side by side', 'built once, never changed']}
+      />
+    </div>
+    <div style={{ display: 'flex', gap: 44, marginTop: 'auto', alignItems: 'stretch' }}>
+      <Big value="155,747 → 3,300" label="allocations, 1,100 rule files" delay={1700} size={48} />
+      <Big value="18.1 → 11.1 MB" label="memory to hold them" delay={1800} size={48} />
+      <Big value="0.7 → 0.45 s" label="to load an 8 MB file" delay={1900} size={48} />
+      <div {...rise(2000)} style={{ ...rise(2000).style, flex: 1, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 14, borderTop: `2.5px solid ${BLUE}` }}>
+        <span style={{ fontFamily: MONO, fontSize: 16, color: ACC }}>proved with Verus</span>
+        <span style={{ fontSize: 21, lineHeight: 1.35, color: INK }}>Every child id is lower than its parent's, so no cycle; every range is in bounds.</span>
+      </div>
     </div>
   </Frame>
 );
@@ -3084,84 +3086,161 @@ fn matches_here(s: &[u8], pat: &[u8], i: usize) -> (r: bool)
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LAYER 7 (inside) — how Z3 works out a counter-example, or proves there is none
+// LAYER 7 (inside) — the query Verus sends Z3, and how Z3 searches it
 // ─────────────────────────────────────────────────────────────────────────────
-// One step of Z3's reasoning: what it adds or concludes, as a formula.
-const ZStep = ({ n, cap, children, delay, tone }: { n: string; cap: string; children: ReactNode; delay: number; tone?: 'ok' | 'bad' }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 14, height: 46, borderTop: `1px solid ${C.line}` }}>
-    <span style={{ flex: '0 0 auto', width: 28, height: 28, borderRadius: 14, background: BLUE, color: '#FFFFFF', fontFamily: MONO, fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{n}</span>
-    <span style={{ width: 300, flex: '0 0 auto', fontFamily: MONO, fontSize: 15, lineHeight: 1.3, color: C.muted }}>{cap}</span>
-    <span style={{ fontFamily: MONO, fontSize: 22, color: tone === 'ok' ? C.green : tone === 'bad' ? C.red : INK, fontWeight: tone ? 650 : 500, whiteSpace: 'nowrap' }}>{children}</span>
+const SMT_LINES = [
+  '(declare-const seconds Int)',
+  '(declare-const x Int)',
+  '(declare-const r Result)',
+  '',
+  '; a u128 holds 0 to 2^128 - 1',
+  '(assert (<= 0 seconds U128_MAX))',
+  '',
+  '; the code: one if, two paths',
+  '(assert (= r (ite (> seconds MAX)',
+  '                  (Err TooLong)',
+  '                  (Ok seconds))))',
+  '',
+  '; the promise, negated',
+  '(assert (= r (Ok x)))',
+  '(assert (> x MAX))',
+  '(check-sat)',
+];
+
+const smtLine = (l: string, i: number) => {
+  if (l.startsWith(';')) return <span style={{ color: NV.foam }}>{l}</span>;
+  const parts = l.split(/(declare-const|assert|check-sat|ite|[()])/);
+  return parts.map((t, j) => (
+    <span key={`${i}-${j}`} style={{ color: t === '(' || t === ')' ? NV.dim : /^(declare-const|assert|check-sat|ite)$/.test(t) ? NV.foam : NV.ink, fontWeight: /^(assert|check-sat)$/.test(t) ? 600 : 400 }}>{t}</span>
+  ));
+};
+
+const SmtQuery = () => (
+  <div style={{ width: 600, flex: '0 0 auto', background: NV.bg, borderRadius: 16, border: `1px solid ${NV.line}`, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ padding: '10px 18px', background: NV.head, borderBottom: `1px solid ${NV.line}`, display: 'flex', alignItems: 'center', gap: 10, fontFamily: MONO, fontSize: 15, color: NV.muted }}>
+      <Icon name="terminal" size={17} color={NV.foam} />
+      <span>what Verus asks Z3</span>
+      <span style={{ marginLeft: 'auto', color: NV.dim }}>simplified</span>
+    </div>
+    <div style={{ padding: '14px 20px', fontFamily: MONO, fontSize: 17, lineHeight: 1.5, whiteSpace: 'pre', fontVariantLigatures: 'none' }}>
+      {SMT_LINES.map((l, i) => (
+        <div key={i} {...fade(100 + i * 40)} style={{ ...fade(100 + i * 40).style, minHeight: '1.5em' }}>{smtLine(l, i)}</div>
+      ))}
+    </div>
   </div>
 );
 
-const ZLane = ({ title, tag, tone, children, result, sub, delay }: { title: string; tag: string; tone: 'ok' | 'bad'; children: ReactNode; result: string; sub: string; delay: number }) => {
-  const col = tone === 'ok' ? C.green : C.red;
-  return (
-    <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', padding: '14px 24px 16px', borderRadius: 18, border: `1.5px solid ${tone === 'ok' ? C.line2 : C.redLine}`, background: '#FFFFFF' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: 8 }}>
-        <span style={{ fontSize: 26, fontWeight: 740, letterSpacing: '-0.025em', color: INK }}>{title}</span>
-        <span style={{ fontFamily: MONO, fontSize: 15, color: tone === 'ok' ? C.dim : C.red }}>{tag}</span>
-      </div>
-      {children}
-      <div {...rise(delay + 900)} style={{ ...rise(delay + 900).style, marginTop: 8, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 16px', borderRadius: 12, border: `1.5px solid ${tone === 'ok' ? C.greenLine : C.redLine}`, background: tone === 'ok' ? C.greenSoft : C.redSoft }}>
-        <Icon name={tone === 'ok' ? 'check' : 'x'} size={28} color={col} stroke={2.6} />
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 22, fontWeight: 720, color: col, letterSpacing: '-0.02em' }}>{result}</span>
-          <span style={{ fontFamily: MONO, fontSize: 15, color: C.muted }}>{sub}</span>
+// A fact in Z3's search, and where it came from.
+const ZFact = ({ from, children, delay }: { from: string; children: ReactNode; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 12, height: 40, padding: '0 14px', borderRadius: 10, border: `1.5px solid ${C.line2}`, background: '#FFFFFF' }}>
+    <span style={{ width: 104, flex: '0 0 auto', fontFamily: MONO, fontSize: 13, color: C.dim, whiteSpace: 'nowrap' }}>{from}</span>
+    <span style={{ fontFamily: MONO, fontSize: 19, color: INK, whiteSpace: 'nowrap' }}>{children}</span>
+  </div>
+);
+
+const Closed = ({ why, theory, delay }: { why: string; theory: string; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <span style={{ width: 26, height: 26, borderRadius: 13, background: BLUE, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="x" size={16} color="#FFFFFF" stroke={3} />
+    </span>
+    <span style={{ fontSize: 20, fontWeight: 700, color: ACC }}>{why}</span>
+    <span style={{ fontFamily: MONO, fontSize: 13, color: C.dim }}>{theory}</span>
+  </div>
+);
+
+// A number line: the ranges each condition allows, and whether they overlap.
+const NumLine = ({ w, bars, ticks, hit, delay }: { w: number; bars: { from: number; to: number; y: number; label: string; tone: 'a' | 'b' }[]; ticks: { x: number; label: string }[]; hit?: { from: number; to: number; dot: number; label: string }; delay: number }) => (
+  <svg width={w} height={104} style={{ overflow: 'visible' }} className="ot ot-fade">
+    <line x1={0} y1={84} x2={w} y2={84} stroke={C.muted} strokeWidth={1.5} />
+    {ticks.map((t) => (
+      <g key={t.label}>
+        <line x1={t.x} y1={78} x2={t.x} y2={90} stroke={INK} strokeWidth={2} />
+        <text x={t.x} y={104} textAnchor="middle" fontFamily={MONO} fontSize={13} fill={INK}>{t.label}</text>
+      </g>
+    ))}
+    {hit && <rect x={hit.from} y={4} width={hit.to - hit.from} height={74} fill={C.redSoft} stroke={C.redLine} strokeDasharray="4 3" />}
+    {bars.map((b, i) => (
+      <g key={i} className="ot ot-grow" style={{ animationDelay: `${delay + i * 250}ms` }}>
+        <rect x={b.from} y={b.y} width={b.to - b.from} height={9} rx={4} fill={b.tone === 'a' ? BLUE : C.blueMid} opacity={b.tone === 'a' ? 1 : 0.45} />
+        <text x={b.tone === 'a' ? b.from + 4 : b.to - 4} y={b.y - 5} textAnchor={b.tone === 'a' ? 'start' : 'end'} fontFamily={MONO} fontSize={14} fill={INK}>{b.label}</text>
+      </g>
+    ))}
+    {hit && (
+      <g>
+        <circle cx={hit.dot} cy={84} r={6} fill={C.red} />
+        <text x={hit.dot + 10} y={70} fontFamily={MONO} fontSize={14} fontWeight={650} fill={C.red}>{hit.label}</text>
+      </g>
+    )}
+  </svg>
+);
+
+const VerusZ3: Page = () => (
+  <Frame chapter={['07', 'formal proof']} source="opentide-core/src/duration.rs (elastic_seconds, #2607) · Verus: integers as Int plus range facts · query simplified">
+    <H>Inside Z3: cases, then arithmetic.</H>
+    <Lead maxWidth={1700}>Verus writes the code and the broken promise as equations. Z3 splits them into cases and tries to close each one.</Lead>
+    <div style={{ display: 'flex', gap: 40, marginTop: 24 }}>
+      <SmtQuery />
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div {...fade(400)} style={{ ...fade(400).style, alignSelf: 'center', padding: '8px 18px', borderRadius: 10, background: C.paper2, fontFamily: MONO, fontSize: 17, color: INK }}>
+          check-sat: can every assert hold at once?
+        </div>
+        <svg width={1040} height={26}>
+          <path d="M520 0 L520 8 L235 8 L235 26 M520 8 L769 8 L769 26" stroke={C.line2} strokeWidth={2} fill="none" />
+        </svg>
+        <div style={{ display: 'flex', gap: 28 }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span style={{ fontSize: 22, fontWeight: 720, color: INK }}>Case 1: seconds &gt; MAX</span>
+            <ZFact from="the code" delay={700}>r = Err(TooLong)</ZFact>
+            <ZFact from="the promise" delay={850}>r = Ok(x)</ZFact>
+            <div {...fade(1000)} style={{ ...fade(1000).style, height: 104, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 30, color: INK, gap: 18 }}>
+              <span>Err</span>
+              <span style={{ color: ACC, fontSize: 38 }}>≠</span>
+              <span>Ok</span>
+            </div>
+            <Closed why="Case closed" theory="data types: Err is never Ok" delay={1200} />
+          </div>
+          <div style={{ flex: 1.15, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <span style={{ fontSize: 22, fontWeight: 720, color: INK }}>Case 2: seconds ≤ MAX</span>
+            <ZFact from="the code" delay={1400}>r = Ok(seconds), so x = seconds</ZFact>
+            <ZFact from="the promise" delay={1550}>x &gt; MAX</ZFact>
+            <NumLine
+              w={500}
+              delay={1700}
+              ticks={[{ x: 250, label: 'MAX' }]}
+              bars={[
+                { from: 0, to: 246, y: 50, label: 'x ≤ MAX', tone: 'a' },
+                { from: 254, to: 500, y: 26, label: 'x > MAX', tone: 'b' },
+              ]}
+            />
+            <Closed why="Case closed" theory="arithmetic: no x is in both" delay={2200} />
+          </div>
+        </div>
+        <div {...rise(2500)} style={{ ...rise(2500).style, marginTop: 6, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 18px', borderRadius: 12, border: `1.5px solid ${C.greenLine}`, background: C.greenSoft }}>
+          <Icon name="check" size={28} color={C.green} stroke={2.6} />
+          <span style={{ fontSize: 23, fontWeight: 720, color: C.green }}>Every case closed: "unsat". No input breaks the promise.</span>
         </div>
       </div>
     </div>
-  );
-};
-
-const VerusZ3: Page = () => (
-  <Frame chapter={['07', 'formal proof']} source="opentide-core/src/duration.rs (elastic_seconds, #2607; MAX = ELASTIC_MAX_SECONDS) · .agents/skills/verus · steps simplified">
-    <H>How Z3 hunts for a counter-example.</H>
-    <Lead maxWidth={1700}>Z3 doesn't try inputs. It takes the promise's opposite, adds what the code says, and solves it like algebra.</Lead>
-    <div style={{ display: 'flex', gap: 32, marginTop: 24, alignItems: 'stretch' }}>
-      <div {...rise(100)} style={{ ...rise(100).style, width: 780, flex: '0 0 auto' }}>
-        <Code
-          lang="rust"
-          size={16}
-          lh={1.45}
-          tag="excerpt"
-          title="opentide-core/src/duration.rs"
-          bodyStyle={{ padding: '12px 20px' }}
-          marks={[
-            { t: 'r matches Ok(seconds) ==> seconds <= ELASTIC_MAX_SECONDS', bg: BLUE, fg: '#FFFFFF' },
-            { t: 'if seconds > ELASTIC_MAX_SECONDS', bg: 'transparent', fg: INK, border: `1.5px dashed ${BLUE}` },
-          ]}
-          code={`pub fn elastic_seconds(value: &str, …) -> (r: Result<u128, …>)
-    ensures
-        r matches Ok(seconds) ==> seconds <= ELASTIC_MAX_SECONDS,
-{
-    let seconds = duration_seconds(value, allow_zero)?;
-    if seconds > ELASTIC_MAX_SECONDS {
-        return Err(DurationError::TooLong);
-    }
-    Ok(seconds)
-}`}
-        />
+    <div {...rise(2800)} style={{ ...rise(2800).style, marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 30, padding: '12px 26px', borderRadius: 16, border: `1.5px solid ${C.redLine}`, background: C.redSoft }}>
+      <div style={{ width: 330, flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ fontFamily: MONO, fontSize: 14, color: C.red }}>illustrative</span>
+        <span style={{ fontSize: 24, fontWeight: 720, color: INK, lineHeight: 1.2 }}>Drop the if: one case, and the ranges overlap</span>
       </div>
-      <div {...rise(300)} style={{ ...rise(300).style, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, padding: '20px 26px', borderRadius: 16, background: C.blueSoft, border: `1.5px solid ${C.blueLine}` }}>
-        <span style={{ fontFamily: MONO, fontSize: 16, color: ACC }}>the question Z3 is asked: the promise, broken</span>
-        <span style={{ fontFamily: MONO, fontSize: 30, fontWeight: 650, color: INK, whiteSpace: 'pre' }}>r = Ok(x)  and  x &gt; MAX</span>
-        <span style={{ fontSize: 22, lineHeight: 1.4, color: INK }}>Find values that make this true. If any exist, they are an input that breaks the promise.</span>
-        <span style={{ fontFamily: MONO, fontSize: 15, color: C.muted }}>MAX = 9,223,372,036,854,775,807 seconds, Elastic's limit</span>
+      <NumLine
+        w={560}
+        delay={3000}
+        ticks={[{ x: 120, label: 'MAX' }, { x: 520, label: 'U128_MAX' }]}
+        bars={[
+          { from: 124, to: 560, y: 26, label: 'seconds > MAX', tone: 'b' },
+          { from: 0, to: 520, y: 50, label: 'seconds ≤ U128_MAX', tone: 'a' },
+        ]}
+        hit={{ from: 124, to: 520, dot: 124, label: 'MAX + 1' }}
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <span style={{ fontFamily: MONO, fontSize: 15, color: C.muted }}>Z3: "sat", with values: seconds = MAX + 1</span>
+        <span style={{ fontSize: 22, fontWeight: 720, color: C.red }}>Counter-example "9223372036854775808s"</span>
+        <span style={{ fontFamily: MONO, fontSize: 15, color: C.muted }}>Verus: postcondition not satisfied · build fails</span>
       </div>
-    </div>
-    <div style={{ display: 'flex', gap: 32, marginTop: 24 }}>
-      <ZLane title="The code as written" tag="what Verus checks" tone="ok" result="Contradiction: proved" sub={'Z3 answers "unsat": no input exists'} delay={600}>
-        <ZStep n="1" cap="add the code: its only Ok path" delay={800}>x = seconds  and  seconds ≤ MAX</ZStep>
-        <ZStep n="2" cap="combine with the question" delay={1100}>x &gt; MAX  and  x ≤ MAX</ZStep>
-        <ZStep n="3" cap="no number is both" tone="ok" delay={1400}>impossible</ZStep>
-      </ZLane>
-      <ZLane title="If an agent drops the check" tag="illustrative" tone="bad" result={'Counter-example: "9223372036854775808s"'} sub="Verus: postcondition not satisfied · build fails" delay={900}>
-        <ZStep n="1" cap="add the code: Ok on every path" delay={1100}>x = seconds</ZStep>
-        <ZStep n="2" cap="combine with the question" delay={1400}>seconds &gt; MAX</ZStep>
-        <ZStep n="3" cap="solvable: Z3 picks a value" tone="bad" delay={1700}>seconds = MAX + 1</ZStep>
-      </ZLane>
     </div>
   </Frame>
 );
@@ -3412,7 +3491,7 @@ Cover.transition = tideReveal;
 Close.transition = tideReveal;
 
 export const meta: SlideMeta = {
-  title: 'opentide — fast by agents, bulletproof by design',
+  title: 'opentide — fast by agents, bulletproof by construction',
   createdAt: '2026-12-05T15:49:12.679Z',
   theme: 'opentide-coastal',
 };
@@ -3420,7 +3499,7 @@ export const meta: SlideMeta = {
 export const notes: (string | undefined)[] = [
   // Cover
   `Agents now write most of our code. People ask the obvious question: if a machine writes it that fast, how do you know it's right?
-This talk is the answer. Seven layers of defence, stacked so that each catches what the one before it missed, and the numbers that show it works.`,
+This talk is the answer, and the answer is in the title: bulletproof by construction. Not because we are careful, and not because anyone reviews every line, but because the build and the development system will not let a wrong change through. Seven layers, stacked so that each catches what the one before it missed, and the numbers that show it works.`,
   // Speed
   `Start with the pace. In November we merged 1,269 changes, about 42 a day. In the summer it was ten a month.
 That's 55 releases since 9 September, and 1.0 shipped on 25 November.
@@ -3447,10 +3526,12 @@ Middle: two threads add to the same list at once. That's a data race, the hardes
 Right: a new rule status, Deprecated, that one function forgot. The compiler names the missing case.
 And for agents this is gold: an exact message, a line number, often the fix, seconds after the mistake.`,
   // DataNotObjects
-  `The second half of soundness is how we structure the code. We call it Data-Oriented Programming. The easiest way to see it is next to the usual way, object-oriented programming, on one question: which platforms can run a query?
-On the left, the object-oriented way, as an illustration. Each platform is an object. Its data is hidden inside, its answer is a method, and that method may be inherited: Sentinel gets its answer from Siem, Sysdig from Platform. To answer, you call fourteen objects, and each may climb its family tree. Objects can also change their own state as the program runs.
-On the right, opentide's real code. Every platform is one plain row in one table, and every fact is in view. The behaviour is separate: a small function, select, reads one column. Twelve of fourteen. And the table is a constant: nothing can change it while the program runs, so every command gets the same answer.
-That pays off below. Adding a platform is one row, and every list picks it up. Testing is data in, data out. And because it's plain data, Verus can prove things about it: fourteen rows, no id listed twice.`,
+  `The second half of soundness is how we structure the code. We call it Data-Oriented Programming: design the data first, keep it plain and separate from the code, never change it in place, and lay it out the way it is read.
+Here's a real example. Every rule file opentide reads becomes a tree. This one has seven nodes: a name, and two tags.
+On the left, the object way, which is how opentide held trees until a design decision last week. Every node is its own object somewhere in memory, and each one points to its children. To read the tree, you follow pointers around. To change it, you change the objects in place.
+On the right, the data way, today. The same seven nodes are seven plain records, side by side in one buffer. A record doesn't point anywhere: the map says "my children are entries zero to three" in a second buffer of ids, and all the text sits back to back in a third. Three buffers per file, built once, never changed: a changed tree is a new tree.
+It pays off in numbers, measured on 1,100 rule files: from 155,747 memory allocations to about 3,300, from 18 to 11 megabytes, and a large file loads in under half a second instead of 0.7.
+And because it is plain data, Verus can prove things about it: every child's id is lower than its parent's, so a tree can never loop, and every range stays in bounds.`,
   // Safe Rust
   `And a bonus from the same choice of language. Microsoft and Google both found that about seventy percent of their serious security bugs are memory errors.
 Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in every crate, and the build enforces it.
@@ -3508,11 +3589,12 @@ The old code replaced secrets one at a time, and two overlapping secrets could l
 The snippet is a small real function from the same file. Requires: what the caller must promise. Ensures: what the function promises back. Invariant: something true on every turn of the loop. Decreases: a quantity that shrinks every turn, which proves the loop ends. That last one is how the proofs found thirteen hangs.
 This runs on every change in CI, in about three and a half minutes, in parallel with the tests.`,
   // VerusZ3
-  `How does Z3 actually find a counter-example? It doesn't try inputs one by one. It does something closer to algebra.
-Take this real function. It reads a rule's duration and promises that whatever it returns is at most MAX, the longest duration Elastic accepts.
-First, Verus asks Z3 the opposite of the promise: can the function return Ok of some x, with x bigger than MAX? Any values that make that true are a counter-example.
-Then Z3 adds what the code says, and combines everything. On the left, the real code: it only returns Ok on the path where seconds is at most MAX. So Z3 needs x bigger than MAX and x at most MAX at the same time. No number is both. That contradiction is the answer "unsat": no input can break the promise, for every text that exists. That is the proof.
-On the right, suppose an agent deletes the check. Now every path returns Ok. The conditions become just "seconds bigger than MAX", and that is easy to satisfy: Z3 picks MAX plus one. That is a duration of 9,223,372,036,854,775,808 seconds. Verus reports "postcondition not satisfied" on the promise, and the build fails. The bug never reaches review.`,
+  `What does Z3 actually compute? On the left is the question Verus sends it, simplified. Three unknowns: seconds, x and the result r. A fact from the type: a u128 holds zero to two to the 128 minus one. The code, written as an equation: r is Err if seconds is above MAX, otherwise Ok of seconds. And the promise, turned around: r is Ok of x, and x is above MAX. Then one command: check-sat. Can all of these be true at once?
+Z3 doesn't try inputs. The "if" gives it two cases, and it checks each with a specialised solver, called a theory.
+Case one, seconds above MAX: the code says r is Err, the question says r is Ok. Err is never Ok. That case is closed by the theory of data types.
+Case two, seconds at most MAX: r is Ok of seconds, so x equals seconds. Now look at the number line: x at most MAX, and x above MAX. Two ranges that don't overlap. Closed by arithmetic.
+Every case closed: Z3 answers "unsat". No input can break the promise.
+At the bottom, delete the if. Now there's one case, and the ranges overlap: anything above MAX and below the u128 limit. Z3 answers "sat" and hands back values from the overlap, MAX plus one. That's the counter-example, a duration of 9,223,372,036,854,775,808 seconds, and Verus fails the build.`,
   // Verus results
   `In two days of agent-driven work, 4 and 5 December, we proved 97 areas across 26 crates.
 That work found 57 real bugs. 42 of them were found only because a proof refused to go through. Most were silent wrong answers: a wrong result and no error, the worst kind.
@@ -3525,8 +3607,8 @@ And one rule no agent may break: never weaken, skip or loosen a test or a gate. 
   `The whole story on one page.
 Zero lines of unsafe code. Over 7,800 automated tests. More than a thousand test blind spots found and closed. Twenty parsers and surfaces fuzzed every night. A budget that allows a change to cost at most 3 percent more CPU instructions. 99 nightly jobs. Over two thousand guarantees proved for every input. 57 real bugs found by proving.`,
   // Close
-  `Agents write the code. Seven layers keep it right.
-That's how we grow fast and get more reliable at the same time. Thank you.`,
+  `Agents write the code. The build keeps it right: seven layers that a change has to pass, whoever wrote it.
+That's what we mean by correct by construction, and it's how we grow fast and get more reliable at the same time. Thank you.`,
 ];
 
 export default [
