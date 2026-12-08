@@ -1391,11 +1391,11 @@ const Q_PROVE = [
   'opentide backtest --changed --since 30d  p95 18/day  budget 12/day  exit 1',
   '[soc] alerts_per_day = 400  [rules] p95_per_day = 12',
 ].join('   ') + '   ';
-const Q_ACT = [
-  'search(query="T1003")  get_chaining(uuid)  coverage(technique="T1003.001")',
-  'validation_report()  validate_query(platform="sentinel")  deploy_rule(uuid, dry_run=true)',
-  'vocab_unknown  did you mean "Data Breach"?  fix: {safe: false, edits: [...]}',
-  'intel → threat → objective → rule → tests → backtest → review → deploy → hunt',
+const Q_MEASURE = [
+  'opentide bench run --task tune/lsass-access-001 --harness mcp  score 0.75',
+  'tracks: chain  translate  fix  tune  test  gap  graded by the engine, no judge model',
+  'validate --strict 0 findings  tests 3/3  backtest p95 4/day  diff 14 lines max 10',
+  '[grade] validate = "strict"  tests = "all"  backtest_p95 = 12  max_diff = 10',
 ].join('   ') + '   ';
 const Q_SHARE = [
   'opentide share push  opentide share preview  opentide share targets  max_tlp = "amber"',
@@ -1403,7 +1403,7 @@ const Q_SHARE = [
   '{"type":"bundle","objects":[{"type":"indicator","pattern_type":"kql"}]}',
   'GET /taxii2/api/collections/  TLP:CLEAR  PAP:GREEN  mitre-attack-pattern',
 ].join('   ') + '   ';
-const Q_CLOSE = [Q_COVER, Q_SENSE, Q_ACT, Q_SHARE].join('   ');
+const Q_CLOSE = [Q_COVER, Q_SENSE, Q_MEASURE, Q_SHARE].join('   ');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared page patterns
@@ -1483,6 +1483,7 @@ const TL = ({ line }: { line: TLine }) => {
   if (k === 'sum-ok' || k === 'sum-bad') {
     return <div style={{ color: k === 'sum-ok' ? NV.ok : NV.bad, fontWeight: 600 }}>{line.t}</div>;
   }
+  if (!line.t) return <div style={{ height: '1.6em' }} />;
   return <div style={{ color: k === 'dim' ? NV.dim : NV.subtle }}>{line.t}</div>;
 };
 const Term = ({ title, tag, children, size = 20, style }: { title: ReactNode; tag?: string; children: ReactNode; size?: number; style?: CSSProperties }) => (
@@ -1516,8 +1517,8 @@ const Cover: Page = () => (
       <span style={{ color: ACC }}>detection engineering</span>.
     </h1>
     <p style={{ position: 'absolute', left: 120, top: 520, width: 1340, margin: 0, fontSize: 32, lineHeight: 1.45, color: C.muted, letterSpacing: '-0.01em' }}>
-      What we build next on opentide: an orchestrator that searches every platform, proof before production, agents from intel to hunt,
-      and an ecosystem that speaks one spec.
+      What we build next on opentide: an orchestrator that searches every platform, proof before production, a benchmark that
+      measures AI at detection engineering, and an ecosystem that speaks one spec.
     </p>
   </Stage>
 );
@@ -1534,7 +1535,7 @@ const Stat = ({ value, label, sub, delay }: { value: string; label: string; sub:
 );
 
 const Unlock = ({ cmd, text, to, delay }: { cmd: ReactNode; text: string; to: string; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 24, padding: '15px 0', borderTop: `1px solid ${C.line}` }}>
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'center', gap: 24, padding: '11px 0', borderTop: `1px solid ${C.line}` }}>
     <span style={{ width: 560, fontFamily: MONO, fontSize: 21, color: BLUE, whiteSpace: 'nowrap', fontVariantLigatures: 'none' }}>{cmd}</span>
     <Icon name="arrow" size={22} color={C.dim} />
     <span style={{ flex: 1, fontSize: 24, color: C.muted, letterSpacing: '-0.01em' }}>{text}</span>
@@ -1547,7 +1548,7 @@ const Unlock = ({ cmd, text, to, delay }: { cmd: ReactNode; text: string; to: st
 const Foundation: Page = () => (
   <Frame chapter={['00', 'where we start']} source="pypi.org/project/opentide · opentide.org/docs/cli · opentide.org/docs/mcp/tools · run against opentide 1.1.0">
     <H>Everything on this roadmap stands on 1.1.0.</H>
-    <Lead maxWidth={1680}>One Rust core, released 26 November 2026 on PyPI, crates.io and npm. Now we build on it.</Lead>
+    <Lead maxWidth={1680}>One Rust core, released 26 November 2026. Agentic detection engineering already runs on it. Now we build on it.</Lead>
     <div style={{ display: 'flex', gap: 48, marginTop: 40 }}>
       <Stat value="14" label="platforms" sub="deploy · validate · document" delay={80} />
       <Stat value="12" label="query languages" sub="checked offline, as you type" delay={160} />
@@ -1560,7 +1561,8 @@ const Foundation: Page = () => (
       <Unlock cmd="opentide query --rule <uuid> --since 7d" text="a rule's query, run on real history" to="backtesting" delay={500} />
       <Unlock cmd="visibility.toml · language server" text="datasets, columns and types the engine knows" to="synthetic logs" delay={580} />
       <Unlock cmd="opentide serve · opentide mcp start" text="a warm engine behind a protocol" to="opentide server" delay={660} />
-      <Unlock cmd="opentide share → MISP" text="detections published as intelligence" to="OpenCTI · STIX · TAXII" delay={740} />
+      <Unlock cmd="validate --json · 12 languages" text="verdicts a machine can grade" to="benchmark" delay={740} />
+      <Unlock cmd="opentide share → MISP" text="detections published as intelligence" to="OpenCTI · STIX · TAXII" delay={820} />
     </div>
   </Frame>
 );
@@ -1615,10 +1617,10 @@ const MapPage: Page = () => (
       <MapCol n="02" icon="flask" verb="Prove" line="evidence before production" delay={140}>
         <Bet name="Test runner" line="unit tests, logs injected through the pipeline" h="next" />
         <Bet name="Backtesting" line="history replayed, alert budgets enforced in CI" h="next" />
-      </MapCol>
-      <MapCol n="03" icon="agent" verb="Act" line="agents from intel to hunt" delay={220}>
-        <Bet name="Agentic loop" line="intel → rule → hunt, reviewed by agents and people" h="next" />
         <Bet name="opentide server" line="the whole workflow over MCP, no repository" h="then" />
+      </MapCol>
+      <MapCol n="03" icon="gauge" verb="Measure" line="every model, one score" delay={220}>
+        <Bet name="DE benchmark" line="real tasks, graded by the engine, no judge model" h="next" />
       </MapCol>
       <MapCol n="04" icon="share" verb="Share" line="detections as intelligence" delay={300}>
         <Bet name="CTI exchange" line="MISP today; OpenCTI, STIX 2.1, TAXII 2.1 next" h="then" />
@@ -1923,7 +1925,7 @@ const DividerProve: Page = () => (
         it ships.
       </>
     }
-    sub="Unit tests with logs an agent writes from the schema. Backtests on real history. An alert budget CI enforces."
+    sub="Unit tests with logs an agent writes from the schema. Backtests on real history. An alert budget CI enforces. All of it on a server."
     fill={0.21}
     seed={0.62}
     text={Q_PROVE}
@@ -2283,313 +2285,303 @@ alerts_per_day = 60`}
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 03 · ACT
+// 03 · MEASURE — a detection engineering benchmark
 // ─────────────────────────────────────────────────────────────────────────────
-const DividerAct: Page = () => (
+const DividerMeasure: Page = () => (
   <Divider
     n="03"
-    chapter="act"
+    chapter="measure"
     title={
       <>
-        Agents,
+        Measure
         <br />
-        end to end.
+        every model.
       </>
     }
-    sub="A continuous loop from intel to detection to hunt. Agents do the work, people hold the gates, on a repository or on opentide server."
+    sub="A detection engineering benchmark: real tasks, graded by the engine instead of another model. Any model, any harness, one score."
     fill={0.22}
-    seed={0.18}
-    text={Q_ACT}
+    seed={0.71}
+    text={Q_MEASURE}
   />
 );
 
-// The loop: 8 stations on a circle.
-const L_R = 220;
-const L_W = 960; // diagram width: the circle plus labels on both sides
-const L_H = 620; // diagram height
-const L_CX = 480;
-const L_CY = 310;
-const L_ST: { name: string; sub: string; icon: IconName; gate?: boolean }[] = [
-  { name: 'Intel lands', sub: 'report · feed · hunt', icon: 'intel' },
-  { name: 'Threat', sub: 'threat::1.0', icon: 'threat' },
-  { name: 'Objective', sub: 'signals to see', icon: 'objective' },
-  { name: 'Rule', sub: 'rule::1.1', icon: 'rule' },
-  { name: 'Tests · backtest', sub: 'evidence', icon: 'flask' },
-  { name: 'Review', sub: 'a person merges', icon: 'lock', gate: true },
-  { name: 'Deploy', sub: 'STAGING → PROD', icon: 'rocket', gate: true },
-  { name: 'Signals · hunt', sub: 'the orchestrator', icon: 'radar' },
-];
-const lpos = (i: number) => {
-  const a = (-90 + i * 45) * (Math.PI / 180);
-  return { x: L_CX + L_R * Math.cos(a), y: L_CY + L_R * Math.sin(a) };
-};
-
-const LStation = ({ i }: { i: number }) => {
-  const st = L_ST[i];
-  const { x, y } = lpos(i);
-  // Labels sit beside their node: right half (and the top and bottom nodes) to the right, left half to the left.
-  const left = x < L_CX - 10;
-  const right = !left;
-  const size = st.gate ? 76 : 70;
-  return (
-    <>
-      <div className="ot ot-pop" style={{ animationDelay: `${150 + i * 110}ms`, position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, boxSizing: 'border-box', borderRadius: st.gate ? 18 : 999, background: st.gate ? C.inkHex : i === 0 ? C.paper : '#FFFFFF', border: `2px solid ${st.gate ? C.inkHex : BLUE}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={st.icon} size={32} color={st.gate ? '#FFFFFF' : BLUE} stroke={2} />
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          top: i === 0 ? y - 100 : i === 4 ? y + 46 : y - 26,
-          left: i === 0 || i === 4 ? x - 150 : right ? x + 52 : undefined,
-          right: left ? L_W - x + 52 : undefined,
-          width: i === 0 || i === 4 ? 300 : undefined,
-          textAlign: i === 0 || i === 4 ? 'center' : right ? 'left' : 'right',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 4,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: INK }}>{st.name}</span>
-        <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted }}>{st.sub}</span>
-      </div>
-    </>
-  );
-};
-
-const Takeaway = ({ icon, name, text, delay }: { icon: IconName; name: string; text: ReactNode; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', gap: 20, padding: '20px 0', borderTop: `1px solid ${C.line}` }}>
-    <Icon name={icon} size={32} color={BLUE} style={{ marginTop: 2 }} />
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 29, fontWeight: 700, letterSpacing: '-0.022em', color: INK }}>{name}</span>
-      <span style={{ fontSize: 23, lineHeight: 1.4, color: C.muted }}>{text}</span>
-    </div>
+// Bench overview
+const Grader = ({ n, name, cmd, h }: { n: string; name: string; cmd: string; h: Horizon }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 16, height: 56, borderTop: `1px solid ${C.line}` }}>
+    <span style={{ width: 18, fontFamily: MONO, fontSize: 17, color: C.dim }}>{n}</span>
+    <Icon name="check" size={22} color={BLUE} />
+    <span style={{ flex: 1, fontSize: 23, fontWeight: 650, letterSpacing: '-0.015em', color: INK, whiteSpace: 'nowrap' }}>{name}</span>
+    <span style={{ fontFamily: MONO, fontSize: 16, color: BLUE, whiteSpace: 'nowrap' }}>{cmd}</span>
+    <span style={{ width: 104, display: 'flex', justifyContent: 'flex-end' }}>
+      <Hz h={h} size={15} />
+    </span>
   </div>
 );
 
-const Loop: Page = () => (
-  <Frame chapter={['03', 'act']} source="opentide.org/docs/usage/workflows/agentic-setup · ~15 min per PR: AgenTide trials, FIRST CTI 2026 · roadmap: agentic loop">
-    <H>From intel to detection to hunt, continuously.</H>
-    <div style={{ display: 'flex', gap: 40, marginTop: 16, flex: 1, alignItems: 'center' }}>
-      <div style={{ position: 'relative', width: L_W, height: L_H, flex: '0 0 auto' }}>
-        <svg width={L_W} height={L_H} viewBox={`0 0 ${L_W} ${L_H}`} aria-hidden style={{ position: 'absolute', inset: 0 }}>
-          <circle cx={L_CX} cy={L_CY} r={L_R} fill="none" stroke={C.line2} strokeWidth={2} />
-          <circle className="ot ot-draw" pathLength={1} cx={L_CX} cy={L_CY} r={L_R} fill="none" stroke={BLUE} strokeWidth={3} transform={`rotate(-90 ${L_CX} ${L_CY})`} style={{ animationDuration: '2.2s' }} />
-        </svg>
-        <div className="ot-spin" style={{ position: 'absolute', left: L_CX - L_R, top: L_CY - L_R, width: L_R * 2, height: L_R * 2, borderRadius: 999 }}>
-          <div style={{ position: 'absolute', left: L_R - 9, top: -9, width: 18, height: 18, borderRadius: 99, background: BLUE, boxShadow: '0 0 0 6px rgba(0,20,137,0.14)' }} />
-        </div>
-        <div style={{ position: 'absolute', left: L_CX - 140, top: L_CY - 70, width: 280, height: 140, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center' }}>
-          <TideMark size={44} />
-          <span style={{ fontSize: 26, fontWeight: 740, letterSpacing: '-0.025em', color: INK }}>one spec</span>
-          <span style={{ fontFamily: MONO, fontSize: 16, color: C.muted }}>every turn of the loop</span>
-        </div>
-        <LStation i={0} />
-        <LStation i={1} />
-        <LStation i={2} />
-        <LStation i={3} />
-        <LStation i={4} />
-        <LStation i={5} />
-        <LStation i={6} />
-        <LStation i={7} />
-      </div>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Takeaway icon="agent" name="Agents do the work" text="Draft the chain, write the tests, run the backtest, open the pull request." delay={600} />
-        <Takeaway icon="lock" name="People hold the gates" text="A reviewer merges. Promotion to production needs its own approval." delay={700} />
-        <Takeaway icon="radar" name="Hunting falls out of it" text="Every deployed objective feeds the orchestrator. Its signals are the next hunt, and the next intel." delay={800} />
-        <Takeaway
-          icon="clock"
-          name="Faster every turn"
-          text={
-            <>
-              About 15 minutes per agent-authored PR today. Target: intel to STAGING in <A>under an hour</A>.
-            </>
-          }
-          delay={900}
-        />
-      </div>
-    </div>
-  </Frame>
-);
-
-// Agents today: MCP tools + a real structured finding.
-const ToolGroup = ({ verb, children, delay }: { verb: string; children: ReactNode; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 0', borderTop: `1px solid ${C.line}` }}>
-    <Label>{verb}</Label>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>{children}</div>
+const BenchPrinciple = ({ title, text, delay }: { title: string; text: string; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 16, borderTop: `2.5px solid ${BLUE}` }}>
+    <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: INK }}>{title}</span>
+    <span style={{ fontSize: 20, lineHeight: 1.4, color: C.muted }}>{text}</span>
   </div>
 );
 
-const AgentsToday: Page = () => (
-  <Frame chapter={['03', 'act']} source="opentide.org/docs/mcp/tools · run against opentide 1.1.0 (pnpm lab)">
+const Harness = ({ name, line, solid }: { name: string; line: string; solid?: boolean }) => (
+  <div style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: `1.5px solid ${solid ? BLUE : C.line2}`, background: solid ? C.blueSoft : '#FFFFFF', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <span style={{ fontSize: 21, fontWeight: 680, color: INK }}>{name}</span>
+    <span style={{ fontFamily: MONO, fontSize: 15, color: C.muted }}>{line}</span>
+  </div>
+);
+
+const Bench: Page = () => (
+  <Frame chapter={['03', 'measure']} source="roadmap: detection engineering benchmark · graders per opentide.org/docs/cli/validate and roadmap: test, backtest">
     <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-      <H>Agents already drive the engine.</H>
-      <Hz h="shipped" size={19} />
-    </div>
-    <Lead maxWidth={1680}>Eleven MCP tools. Every finding carries a code, a location, a help line and, where one exists, an edit to apply.</Lead>
-    <div style={{ display: 'flex', gap: 56, marginTop: 36 }}>
-      <div style={{ width: 640, display: 'flex', flexDirection: 'column' }}>
-        <ToolGroup verb="read the catalogue" delay={100}>
-          <Chip tone="accent">search</Chip>
-          <Chip tone="accent">get_chaining</Chip>
-          <Chip tone="accent">coverage</Chip>
-          <Chip tone="accent">graph</Chip>
-        </ToolGroup>
-        <ToolGroup verb="check the work" delay={200}>
-          <Chip tone="accent">validate_rule</Chip>
-          <Chip tone="accent">validation_report</Chip>
-          <Chip tone="accent">validate_query</Chip>
-          <Chip tone="accent">explain</Chip>
-        </ToolGroup>
-        <ToolGroup verb="touch a tenant" delay={300}>
-          <Chip tone="solid">run_query</Chip>
-          <Chip tone="solid">deploy_rule</Chip>
-          <Chip tone="accent">deployment_status</Chip>
-        </ToolGroup>
-        <div {...rise(400)} style={{ ...rise(400).style, marginTop: 8, padding: '18px 22px', background: C.paper, borderRadius: 14, fontSize: 23, lineHeight: 1.45, color: INK }}>
-          The server's own instructions: search, draft from a template, validate until clean, preview with a dry run.{' '}
-          <span style={{ color: C.muted }}>People merge and deploy.</span>
-        </div>
-      </div>
-      <Code
-        lang="json"
-        variant="navy"
-        size={18}
-        lh={1.5}
-        title={
-          <>
-            <Icon name="terminal" size={18} color={NV.foam} /> opentide --json validate --file objects/threats/lsass-memory-dumping.yaml
-          </>
-        }
-        tag="1.1.0 · trimmed"
-        style={{ flex: 1 }}
-        marks={[{ t: '"did you mean \\"Data Breach\\"?"', bg: 'rgba(126,200,227,0.16)', fg: '#FFFFFF' }]}
-        code={`{
-  "code": "vocab_unknown",
-  "severity": "error",
-  "path": "objects/threats/lsass-memory-dumping.yaml",
-  "line": 22,
-  "column": 7,
-  "field_path": ["threat", "impact"],
-  "message": "Value \\"Data Breech\\" is not a valid
-              \\"impact::1.0\\" vocabulary entry",
-  "help": "did you mean \\"Data Breach\\"?",
-  "fix": {
-    "safe": false,
-    "edits": [{ "line": 22, "column": 7,
-                "replacement": "Data Breach" }]
-  },
-  "explain": "opentide explain vocab_unknown"
-}`}
-      />
-    </div>
-  </Frame>
-);
-
-// Reviewer agent
-type RvTone = 'ok' | 'note' | 'bad';
-const RvRow = ({ tone, title, detail }: { tone: RvTone; title: string; detail: string }) => (
-  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, padding: '16px 24px', borderTop: `1px solid ${C.line}` }}>
-    <span style={{ width: 26, fontFamily: MONO, fontSize: 24, fontWeight: 700, color: tone === 'ok' ? C.green : tone === 'bad' ? C.red : BLUE }}>{tone === 'ok' ? '✓' : tone === 'bad' ? '✗' : '!'}</span>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      <span style={{ fontSize: 25, fontWeight: 620, letterSpacing: '-0.015em', color: INK }}>{title}</span>
-      <span style={{ fontFamily: MONO, fontSize: 17, color: C.muted }}>{detail}</span>
-    </div>
-  </div>
-);
-
-const Sweep = ({ value, label, delay }: { value: string; label: string; delay: number }) => (
-  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'flex', alignItems: 'baseline', gap: 22, padding: '14px 0', borderTop: `1px solid ${C.line}` }}>
-    <span style={{ width: 150, fontSize: 52, fontWeight: 760, letterSpacing: '-0.04em', color: ACC, textAlign: 'right' }}>{value}</span>
-    <span style={{ fontSize: 24, color: C.muted, letterSpacing: '-0.01em' }}>{label}</span>
-  </div>
-);
-
-const Review: Page = () => (
-  <Frame chapter={['03', 'act']} source="specifications/rfcs/0008-rule-reviewed-date · opentide.org/docs/cli/diagnostics (kql_table_not_declared) · roadmap: reviewer agent">
-    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-      <H>A reviewer agent reads every rule against its spec.</H>
+      <H>A benchmark for detection engineering.</H>
       <Hz h="next" size={19} />
     </div>
-    <Lead maxWidth={1560}>On every pull request, and as a sweep over the whole catalogue: threat alignment, the data a rule needs, its tests, its budget, its last review.</Lead>
-    <div style={{ display: 'flex', gap: 56, marginTop: 36 }}>
-      <div {...rise(100)} style={{ ...rise(100).style, width: 960, border: `1.5px solid ${C.line2}`, borderRadius: 18, overflow: 'hidden', background: '#FFFFFF' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 24px', background: C.paper2, fontFamily: MONO, fontSize: 17, color: C.muted }}>
-          <Icon name="merge" size={20} color={BLUE} />
-          <span style={{ color: INK }}>detections/lsass-access</span>
-          <span>· review by agent</span>
-          <span style={{ marginLeft: 'auto', color: C.dim }}>illustrative</span>
+    <Lead maxWidth={1680}>Tasks taken from real detection work. Any model attempts them, and the engine grades every answer.</Lead>
+    <div style={{ position: 'relative', height: 460, marginTop: 40 }}>
+      <svg width={1680} height={460} viewBox="0 0 1680 460" aria-hidden style={{ position: 'absolute', inset: 0 }}>
+        <path d="M400 230 L520 230 M880 230 L1000 230" fill="none" stroke={BLUE} strokeWidth={2} />
+        <DHead x={518} y={230} dir="r" color={BLUE} />
+        <DHead x={998} y={230} dir="r" color={BLUE} />
+      </svg>
+      <span style={{ position: 'absolute', left: 400, width: 120, top: 196, textAlign: 'center', fontFamily: MONO, fontSize: 16, color: C.muted }}>the task</span>
+      <span style={{ position: 'absolute', left: 880, width: 120, top: 196, textAlign: 'center', fontFamily: MONO, fontSize: 16, color: C.muted }}>its answer</span>
+
+      {/* the task */}
+      <div {...rise(60)} style={{ ...rise(60).style, position: 'absolute', left: 0, top: 0, width: 400, height: 460, boxSizing: 'border-box', borderRadius: 16, border: `1px solid ${C.line2}`, background: C.paper, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 18px', borderBottom: `1px solid ${C.line}`, fontFamily: MONO, fontSize: 16, color: C.muted }}>
+          <Icon name="doc" size={18} color={C.muted} />
+          tasks/tune/lsass-access-001
         </div>
-        <RvRow tone="ok" title="Techniques match the threat" detail="T1003.001 · threat: LSASS Memory Dumping" />
-        <RvRow tone="ok" title="Tests pass, backtest under budget" detail="3 / 3 cases · p95 4 / day after tuning" />
-        <RvRow tone="note" title="One objective signal has no rule yet" detail="signal: lsass handle access from a signed binary" />
-        <RvRow tone="note" title="A sibling rule was last reviewed 214 days ago" detail="metadata.reviewed · rule::1.1" />
-        <RvRow tone="bad" title="Reads a table nobody declared" detail="kql_table_not_declared · DeviceEvents" />
+        <div style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 16, flex: 1 }}>
+          <Chip tone="accent" size={16} style={{ alignSelf: 'flex-start' }}>
+            track · tune
+          </Chip>
+          <span style={{ fontSize: 25, lineHeight: 1.38, fontWeight: 560, color: INK, letterSpacing: '-0.012em' }}>
+            “lsass-access fires 18 times a day at p95. Bring it under 12 without losing a true positive.”
+          </span>
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: MONO, fontSize: 17, color: C.muted, whiteSpace: 'pre' }}>
+            <span style={{ color: C.dim }}>given</span>
+            <span>repo     fixtures/soc-small</span>
+            <span>history  30 days · 3 tenants</span>
+            <span>budget   12 alerts / day</span>
+          </div>
+        </div>
       </div>
+
+      {/* the model */}
+      <div {...rise(180)} style={{ ...rise(180).style, position: 'absolute', left: 520, top: 50, width: 360, height: 360, boxSizing: 'border-box', borderRadius: 16, border: `1.5px dashed ${C.blueLine}`, background: '#FFFFFF', padding: '22px 22px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <Icon name="agent" size={40} color={BLUE} />
+        <span style={{ fontFamily: MONO, fontSize: 16, color: C.dim }}>model under test</span>
+        <span style={{ fontSize: 34, fontWeight: 760, letterSpacing: '-0.03em', color: INK }}>any model</span>
+        <div style={{ marginTop: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Harness name="bare" line="the prompt and the files" />
+          <Harness name="+ opentide MCP" line="11 tools · the language server" solid />
+        </div>
+      </div>
+
+      {/* the graders */}
+      <div {...rise(300)} style={{ ...rise(300).style, position: 'absolute', left: 1000, top: 0, width: 680, height: 460, boxSizing: 'border-box', borderRadius: 20, border: `2px solid ${BLUE}`, background: '#FFFFFF', padding: '18px 28px 22px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingBottom: 12 }}>
+          <TideMark size={34} />
+          <span style={{ fontSize: 28, fontWeight: 760, letterSpacing: '-0.03em', color: INK }}>graded by the engine</span>
+          <span style={{ marginLeft: 'auto', fontFamily: MONO, fontSize: 16, color: C.dim }}>no judge model</span>
+        </div>
+        <Grader n="1" name="Schema, vocabularies" cmd="validate --strict" h="shipped" />
+        <Grader n="2" name="Queries, 12 languages" cmd="validate --queries" h="shipped" />
+        <Grader n="3" name="Unit tests, synthetic events" cmd="test" h="next" />
+        <Grader n="4" name="Backtest against the budget" cmd="backtest" h="next" />
+        <Grader n="5" name="Ground truth" cmd="techniques · coverage" h="next" />
+        <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 18, height: 58, padding: '0 22px', borderRadius: 12, background: BLUE }}>
+          <span style={{ fontSize: 26, fontWeight: 740, color: '#FFFFFF' }}>score</span>
+          <span style={{ fontFamily: MONO, fontSize: 18, color: 'rgba(255,255,255,0.85)', whiteSpace: 'nowrap' }}>= graders passed ÷ graders run</span>
+        </div>
+      </div>
+      <Pulse d="M400 230 L520 230" delay={0} dur={1.4} size={9} />
+      <Pulse d="M880 230 L1000 230" delay={0.7} dur={1.4} size={9} />
+    </div>
+    <div style={{ marginTop: 'auto', display: 'flex', gap: 40 }}>
+      <BenchPrinciple title="No judge model" text="Verdicts come from the engine: deterministic, cheap, repeatable." delay={500} />
+      <BenchPrinciple title="Held-out tasks" text="Built from real catalogues, with a private split nobody trains on." delay={580} />
+      <BenchPrinciple title="Pinned" text="Engine version, fixtures and history are fixed in every task." delay={660} />
+      <BenchPrinciple title="Open" text="Tasks, harness and scores are public. Anyone can submit a run." delay={740} />
+    </div>
+  </Frame>
+);
+
+// Leading examples
+const EX_COLS = '270px 1fr 300px 400px';
+const ExRow = ({ icon, track, task, by, pass, delay }: { icon: IconName; track: string; task: string; by: string; pass: string; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, display: 'grid', gridTemplateColumns: EX_COLS, columnGap: 32, alignItems: 'center', padding: '22px 0', borderTop: `1px solid ${C.line}` }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 26, fontWeight: 720, letterSpacing: '-0.02em', color: INK }}>
+      <Icon name={icon} size={28} color={BLUE} />
+      {track}
+    </span>
+    <span style={{ fontSize: 23, lineHeight: 1.36, color: INK, letterSpacing: '-0.01em' }}>“{task}”</span>
+    <span style={{ fontFamily: MONO, fontSize: 18, color: BLUE }}>{by}</span>
+    <span style={{ fontSize: 21, lineHeight: 1.36, color: C.muted }}>{pass}</span>
+  </div>
+);
+
+const BenchTasks: Page = () => (
+  <Frame chapter={['03', 'measure']} source="roadmap: detection engineering benchmark, first task set · diagnostics per opentide.org/docs/cli/diagnostics">
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+      <H>Six tasks every model should pass.</H>
+      <Hz h="next" size={19} />
+    </div>
+    <Lead maxWidth={1680}>Leading examples from the first task set. Each one is written like a ticket and graded like a build.</Lead>
+    <div style={{ marginTop: 34, display: 'grid', gridTemplateColumns: EX_COLS, columnGap: 32, paddingBottom: 12, fontFamily: MONO, fontSize: 18, color: C.dim }}>
+      <span>track</span>
+      <span>the task</span>
+      <span>graded by</span>
+      <span>passes when</span>
+    </div>
+    <ExRow icon="intel" track="Intel → chain" task="Read this report on LSASS dumping with comsvcs.dll. Write the threat, the objective and the rule." by="validate --strict · truth" pass="The chain is valid, maps to T1003.001, and the hidden tests fire." delay={80} />
+    <ExRow icon="flow" track="Translate" task="Port this Sentinel rule to Splunk and Elastic." by="validate --queries · test" pass="All three queries parse and agree on every test event." delay={160} />
+    <ExRow icon="warn" track="Fix" task="Make this repository validate clean." by="validate --json" pass="Zero errors, no new findings, and the smallest diff." delay={240} />
+    <ExRow icon="gauge" track="Tune" task="lsass-access fires 18 times a day. Bring it under 12 without losing a true positive." by="backtest · test" pass="p95 ≤ 12 a day, and every alert case still fires." delay={320} />
+    <ExRow icon="flask" track="Test" task="Write three events that must fire this rule, and three near-misses that must not." by="test · mutation" pass="The events are valid, and a mutated rule fails at least one of them." delay={400} />
+    <ExRow icon="graph" track="Find the gap" task="Which objectives in this catalogue have no rule on Linux?" by="coverage · graph" pass="Exact match with the ground truth." delay={480} />
+  </Frame>
+);
+
+// One task, end to end
+const Records = ({ k, v }: { k: string; v: string }) => (
+  <div style={{ display: 'flex', alignItems: 'baseline', gap: 20, padding: '12px 0', borderTop: `1px solid ${C.line}` }}>
+    <span style={{ width: 120, fontFamily: MONO, fontSize: 19, color: BLUE }}>{k}</span>
+    <span style={{ fontSize: 22, color: C.muted }}>{v}</span>
+  </div>
+);
+
+const BenchRun: Page = () => (
+  <Frame chapter={['03', 'measure']} source="roadmap: detection engineering benchmark · task format and run output are illustrative">
+    <H>One task, end to end.</H>
+    <Lead maxWidth={1680}>The model gets the prompt and the fixtures. The engine has the last word.</Lead>
+    <div style={{ display: 'flex', gap: 40, marginTop: 34 }}>
+      <Code
+        lang="toml"
+        size={20}
+        lh={1.45}
+        title={
+          <>
+            <Icon name="doc" size={18} color={C.muted} /> tasks/tune/lsass-access-001.toml
+          </>
+        }
+        tag="illustrative"
+        style={{ width: 700 }}
+        code={`[task]
+id     = "tune/lsass-access-001"
+track  = "tune"
+engine = "1.1.0"
+prompt = """
+lsass-access fires 18 times a day at p95.
+Bring it under 12 without losing a true positive.
+"""
+
+[given]
+repo    = "fixtures/soc-small"
+rule    = "objects/rules/lsass-access.yaml"
+history = "30d · 3 tenants"
+
+[grade]
+validate     = "strict"
+tests        = "all"
+backtest_p95 = 12
+max_diff     = 10`}
+      />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Label style={{ marginBottom: 8 }}>a catalogue sweep · illustrative</Label>
-        <Sweep value="1,240" label="rules read" delay={300} />
-        <Sweep value="86" label="not reviewed in 180 days" delay={380} />
-        <Sweep value="31" label="without a test case" delay={460} />
-        <Sweep value="12" label="drifting over budget" delay={540} />
-        <span style={{ marginTop: 18, fontSize: 23, lineHeight: 1.4, color: INK }}>
-          Each finding becomes a draft PR. <span style={{ color: C.muted }}>A person merges it.</span>
+        <Term title="opentide bench" tag="illustrative" size={20}>
+          <TL line={{ t: '$ opentide bench run --task tune/lsass-access-001 --harness mcp', k: 'cmd' }} />
+          <TL line={{ t: 'model-a · harness mcp · 9 tool calls · 47 s', k: 'dim' }} />
+          <TL line={{ t: '' }} />
+          <TL line={{ t: 'validate --strict    0 findings', k: 'ok' }} />
+          <TL line={{ t: 'tests                3 / 3 alert cases fire', k: 'ok' }} />
+          <TL line={{ t: 'backtest             p95 4 / day · budget 12', k: 'ok' }} />
+          <TL line={{ t: 'diff                 14 lines · max 10', k: 'bad' }} />
+          <TL line={{ t: '' }} />
+          <TL line={{ t: '✗ 3 of 4 graders · score 0.75', k: 'sum-bad' }} />
+          <TL line={{ t: '→ runs/2026-12-08/model-a/tune-lsass-access-001/', k: 'dim' }} />
+        </Term>
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column' }}>
+          <Label style={{ marginBottom: 6 }}>every run keeps</Label>
+          <Records k="trace" v="each tool call the model made, in order" />
+          <Records k="diff" v="exactly what it changed in the repository" />
+          <Records k="verdicts" v="one per grader, straight from the engine" />
+        </div>
+      </div>
+    </div>
+  </Frame>
+);
+
+// Leaderboard (illustrative)
+const LB_COLS = '400px repeat(6, 1fr) 170px';
+const LB_TRACKS = ['chain', 'translate', 'fix', 'tune', 'test', 'gap'];
+const LB_ROWS: { run: string; harness: string; s: number[] }[] = [
+  { run: 'model a', harness: '+ opentide MCP', s: [0.82, 0.91, 0.97, 0.64, 0.71, 0.93] },
+  { run: 'model b', harness: '+ opentide MCP', s: [0.76, 0.88, 0.95, 0.58, 0.66, 0.9] },
+  { run: 'model a', harness: 'bare', s: [0.41, 0.52, 0.38, 0.22, 0.35, 0.47] },
+  { run: 'model b', harness: 'bare', s: [0.37, 0.49, 0.33, 0.18, 0.3, 0.44] },
+];
+const fmt = (v: number) => v.toFixed(2).replace(/^0/, '');
+const Cell = ({ v, strong }: { v: number; strong?: boolean }) => (
+  <span style={{ height: 74, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(0,20,137,${(v * 0.88).toFixed(2)})`, color: v >= 0.55 ? '#FFFFFF' : INK, fontFamily: MONO, fontSize: strong ? 24 : 21, fontWeight: strong ? 700 : 500 }}>{fmt(v)}</span>
+);
+
+const UseCol = ({ n, text, delay }: { n: string; text: string; delay: number }) => (
+  <div {...rise(delay)} style={{ ...rise(delay).style, flex: 1, display: 'flex', gap: 14, paddingTop: 14, borderTop: `1px solid ${C.line2}` }}>
+    <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, paddingTop: 3 }}>{n}</span>
+    <span style={{ fontSize: 23, lineHeight: 1.38, color: INK, letterSpacing: '-0.01em' }}>{text}</span>
+  </div>
+);
+
+const Leaderboard: Page = () => (
+  <Frame chapter={['03', 'measure']} source="roadmap: detection engineering benchmark · scores are illustrative, no runs published yet">
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+      <H>A leaderboard for detection engineering.</H>
+      <Hz h="then" size={19} />
+    </div>
+    <Lead maxWidth={1680}>Scores per track, per model, per harness. The first thing it will answer: how much does the engine add to a model?</Lead>
+    <div style={{ marginTop: 36, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: LB_COLS, columnGap: 8, fontFamily: MONO, fontSize: 18, color: C.dim, paddingBottom: 6 }}>
+        <span>run · illustrative scores</span>
+        {LB_TRACKS.map((t) => (
+          <span key={t} style={{ textAlign: 'center' }}>
+            {t}
+          </span>
+        ))}
+        <span style={{ textAlign: 'center', color: INK }}>overall</span>
+      </div>
+      {LB_ROWS.map((r, i) => {
+        const overall = r.s.reduce((a, b) => a + b, 0) / r.s.length;
+        return (
+          <div key={i} {...rise(100 + i * 90)} style={{ ...rise(100 + i * 90).style, display: 'grid', gridTemplateColumns: LB_COLS, columnGap: 8, alignItems: 'center' }}>
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+              <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: INK }}>{r.run}</span>
+              <span style={{ fontFamily: MONO, fontSize: 18, color: r.harness === 'bare' ? C.muted : BLUE }}>{r.harness}</span>
+            </span>
+            {r.s.map((v, j) => (
+              <Cell key={j} v={v} />
+            ))}
+            <Cell v={overall} strong />
+          </div>
+        );
+      })}
+      <div {...rise(480)} style={{ ...rise(480).style, display: 'grid', gridTemplateColumns: LB_COLS, columnGap: 8, alignItems: 'center' }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+          <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: C.subtle }}>your model</span>
+          <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim }}>any harness</span>
+        </span>
+        <span style={{ gridColumn: 'span 7', height: 74, boxSizing: 'border-box', borderRadius: 10, border: `1.5px dashed ${C.blueLine}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: MONO, fontSize: 19, color: BLUE }}>
+          opentide bench run --suite all --harness &lt;yours&gt;
         </span>
       </div>
     </div>
-  </Frame>
-);
-
-// Gate stack
-const Gate = ({ n, name, cmd, h, delay }: { n: string; name: string; cmd: string; h: Horizon; delay: number }) => (
-  <div
-    {...rise(delay)}
-    style={{
-      ...rise(delay).style,
-      display: 'flex',
-      alignItems: 'center',
-      gap: 22,
-      height: 70,
-      padding: '0 24px',
-      borderRadius: 14,
-      border: `1.5px ${h === 'shipped' ? 'solid' : 'dashed'} ${h === 'shipped' ? BLUE : C.blueLine}`,
-      background: h === 'shipped' ? C.blueSoft : '#FFFFFF',
-    }}
-  >
-    <span style={{ fontFamily: MONO, fontSize: 18, color: C.dim, width: 26 }}>{n}</span>
-    <span style={{ width: 380, fontSize: 26, fontWeight: 680, letterSpacing: '-0.02em', color: INK }}>{name}</span>
-    <span style={{ flex: 1, fontFamily: MONO, fontSize: 19, color: BLUE, whiteSpace: 'nowrap' }}>{cmd}</span>
-    <Hz h={h} />
-  </div>
-);
-
-const Gates: Page = () => (
-  <Frame chapter={['03', 'act']} source="opentide.org/docs/cli/validate · opentide.org/docs/cli/deploy · roadmap: test, backtest, review">
-    <div style={{ display: 'flex', gap: 64, height: '100%' }}>
-      <div style={{ width: 520, display: 'flex', flexDirection: 'column' }}>
-        <H size={60}>Every agent output climbs the same gates.</H>
-        <p style={{ margin: '30px 0 0', fontSize: 30, lineHeight: 1.45, color: C.muted, letterSpacing: '-0.01em' }}>
-          Agents get faster every month. The gates are what make that speed safe, and the roadmap adds the three that were missing.
-        </p>
-        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: MONO, fontSize: 19, color: C.muted }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Hz h="shipped" /> a gate CI runs today
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Hz h="next" /> a gate the roadmap adds
-          </span>
-        </div>
-      </div>
-      <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
-        <Gate n="8" name="A person approves promotion" cmd="deploy --plan PRODUCTION" h="shipped" delay={760} />
-        <Gate n="7" name="Reviewer agent" cmd="review --changed" h="next" delay={660} />
-        <Gate n="6" name="Backtest + alert budget" cmd="backtest --changed" h="next" delay={560} />
-        <Gate n="5" name="Unit tests" cmd="test --changed" h="next" delay={460} />
-        <Gate n="4" name="Query runs on the tenant" cmd="validate query --live" h="shipped" delay={360} />
-        <Gate n="3" name="Query check, 12 languages" cmd="validate --queries error" h="shipped" delay={260} />
-        <Gate n="2" name="References and the chain" cmd="validate --strict" h="shipped" delay={160} />
-        <Gate n="1" name="Schema and vocabularies" cmd="validate --strict" h="shipped" delay={60} />
-      </div>
+    <div style={{ marginTop: 'auto', display: 'flex', gap: 40 }}>
+      <UseCol n="01" text="Choose the model your SOC runs on." delay={600} />
+      <UseCol n="02" text="Prove that a fine-tune is better." delay={680} />
+      <UseCol n="03" text="Catch a regression when a model updates." delay={760} />
+      <UseCol n="04" text="Publish a score anyone can rerun." delay={840} />
     </div>
   </Frame>
 );
@@ -2612,12 +2604,12 @@ const Client = ({ y, name }: { y: number; name: string }) => (
 );
 
 const Server: Page = () => (
-  <Frame chapter={['03', 'act']} source="opentide.org/docs/cli/serve · crates/opentide-workspace (MemoryFs) · roadmap: opentide server">
+  <Frame chapter={['02', 'prove']} source="opentide.org/docs/cli/serve · crates/opentide-workspace (MemoryFs) · roadmap: opentide server">
     <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
       <H>opentide server: the whole workflow over MCP.</H>
       <Hz h="then" size={19} />
     </div>
-    <Lead maxWidth={1560}>No repository to clone, nothing to install. Any agent connects to one server that keeps the versions, runs the checks and asks a person to approve.</Lead>
+    <Lead maxWidth={1560}>No repository to clone, nothing to install. Any agent connects to one server that keeps the versions, runs every check, test and backtest, and asks a person to approve.</Lead>
     <div style={{ position: 'relative', height: 500, marginTop: 34 }}>
       <svg width={1680} height={500} viewBox="0 0 1680 500" aria-hidden style={{ position: 'absolute', inset: 0 }}>
         <path d="M250 97 C 300 97, 300 250, 340 250 M250 187 C 300 187, 300 250, 340 250 M250 277 C 300 277, 300 250, 340 250 M250 367 C 300 367, 300 250, 340 250" fill="none" stroke={C.line2} strokeWidth={1.8} />
@@ -2869,7 +2861,7 @@ const Ecosystem: Page = () => (
         <EcoChip t="share" h="shipped" />
         <EcoChip t="test" h="next" />
         <EcoChip t="backtest" h="next" />
-        <EcoChip t="review" h="next" />
+        <EcoChip t="bench" h="next" />
       </EcoLayer>
       <EcoLayer name="Runtime" delay={300}>
         <EcoChip t="14 platforms" h="shipped" />
@@ -2933,7 +2925,7 @@ const Horizons: Page = () => (
         <HzCol h="shipped" title="Now" sub="opentide 1.1.0 · shipped" delay={100}>
           <HzItem>One Rust core: pip, cargo, npm</HzItem>
           <HzItem>14 platforms, 12 query languages</HzItem>
-          <HzItem>11 MCP tools, skills, language server</HzItem>
+          <HzItem>Agentic DE: MCP, skills, LSP</HzItem>
           <HzItem>Query on every tenant</HzItem>
           <HzItem>Share to MISP</HzItem>
         </HzCol>
@@ -2941,7 +2933,7 @@ const Horizons: Page = () => (
           <HzItem>The orchestrator</HzItem>
           <HzItem>Test runner and synthetic logs</HzItem>
           <HzItem>Backtesting and alert budgets in CI</HzItem>
-          <HzItem>The reviewer agent and the agentic loop</HzItem>
+          <HzItem>The detection engineering benchmark</HzItem>
         </HzCol>
         <HzCol h="then" title="Then" sub="once the engine can prove" delay={400}>
           <HzItem>opentide server</HzItem>
@@ -2951,8 +2943,8 @@ const Horizons: Page = () => (
       </div>
     </div>
     <div {...rise(600)} style={{ ...rise(600).style, marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 40, padding: '26px 36px', background: C.paper, borderRadius: 18 }}>
-      <span style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.028em', color: ACC }}>Intel to a reviewed, deployed detection in under an hour.</span>
-      <span style={{ fontFamily: MONO, fontSize: 19, color: C.subtle, whiteSpace: 'nowrap' }}>a person at every gate</span>
+      <span style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.028em', color: ACC }}>Every agent and model, measured against one spec.</span>
+      <span style={{ fontFamily: MONO, fontSize: 19, color: C.subtle, whiteSpace: 'nowrap' }}>open tasks · open scores</span>
     </div>
   </Frame>
 );
@@ -2975,7 +2967,7 @@ const Close: Page = () => (
         <span style={{ color: ACC }}>The spec keeps them aligned.</span>
       </h2>
       <p style={{ margin: '36px 0 0', fontSize: 32, lineHeight: 1.4, color: C.muted, letterSpacing: '-0.01em' }}>
-        opentide: the architecture of detection engineering. Sense, prove, act, share.
+        opentide: the architecture of detection engineering. Sense, prove, measure, share.
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 40, marginTop: 30, fontFamily: MONO, fontSize: 23, color: INK }}>
         <CloseLink icon="globe">opentide.org</CloseLink>
@@ -2990,7 +2982,7 @@ const Close: Page = () => (
 Cover.transition = tideReveal;
 DividerSense.transition = tideReveal;
 DividerProve.transition = tideReveal;
-DividerAct.transition = tideReveal;
+DividerMeasure.transition = tideReveal;
 DividerShare.transition = tideReveal;
 Close.transition = tideReveal;
 
@@ -3006,101 +2998,113 @@ export const meta: SlideMeta = {
 export const notes: (string | undefined)[] = [
   // Cover
   `This is where opentide goes after 1.1.0. Not a feature list: an architecture.
-Four directions. Sense: see across every platform. Prove: evidence before anything reaches production. Act: agents from intel to hunt. Share: detections as intelligence.
+Four directions. Sense: see across every platform. Prove: evidence before anything reaches production. Measure: a benchmark that scores any model at detection engineering. Share: detections as intelligence.
+Agentic detection engineering is not on this roadmap because it already ships: agents drive opentide today over MCP, with skills and the language server.
 Everything labelled "illustrative" on these slides is a design, not shipped software. Everything labelled 1.1.0 is real and you can run it today.`,
   // Foundation
   `Start with what exists, because every bet stands on it.
-1.1.0 shipped on 26 November: one Rust core, on PyPI, crates.io and npm. Fourteen platforms. Twelve query languages the language server checks as you type. Eleven MCP tools for agents.
-The bottom half is the point of the slide. Each roadmap item has a foundation already running. opentide query on every tenant is the orchestrator's first move. Query with a rule over seven days is backtesting's first step. visibility.toml and the language server catalogs are what synthetic logs are made from. serve and the MCP server are the core of opentide server. And share to MISP is the base for OpenCTI, STIX and TAXII.
+1.1.0 shipped on 26 November: one Rust core, on PyPI, crates.io and npm. Fourteen platforms. Twelve query languages the language server checks as you type. Eleven MCP tools. Agentic detection engineering already runs on this: agents draft, validate and deploy through the engine today.
+The bottom half is the point of the slide. Each roadmap item has a foundation already running. opentide query on every tenant is the orchestrator's first move. Query with a rule over seven days is backtesting's first step. visibility.toml and the language server catalogs are what synthetic logs are made from. serve and the MCP server are the core of opentide server. Machine-readable verdicts in twelve languages are what make a benchmark gradable without a judge model. And share to MISP is the base for OpenCTI, STIX and TAXII.
 We are not starting from slides. We are extending an engine.`,
   // Map
   `Four directions, seven bets.
 Sense: the orchestrator, and further out an open EDR.
-Prove: a test runner and backtesting with alert budgets.
-Act: the agentic loop with a reviewer agent, and opentide server.
+Prove: a test runner, backtesting with alert budgets, and opentide server, which puts all of that behind MCP.
+Measure: a detection engineering benchmark.
 Share: CTI exchange beyond MISP.
 Underneath all of it, the same two layers: the engine, and the spec. Threat, objective, rule; an ontology and a taxonomy, versioned. That is why seven bets can still be one product.`,
   // Divider sense
-  `Chapter one: sense. Today opentide writes and deploys detections. Next it reads back what they find, across every platform.`,
+    `Chapter one: sense. Today opentide writes and deploys detections. Next it reads back what they find, across every platform.`,
   // Orchestrator
-  `The orchestrator is a new Rust service, and it is the first thing we build.
+    `The orchestrator is a new Rust service, and it is the first thing we build.
 Left: the platforms you already connect. Twelve of them have a query runner in 1.1.0.
 Middle: four stages. Schedule hunts, rules and backtests on a clock. Fan out to every tenant in parallel with retries. Normalise rows into entities: host, user, IP, hash, process. Aggregate them into signals scored by entity and objective.
 Right: what comes out. Signals by entity, hunting leads, backtest windows for chapter two, and coverage telemetry: which objectives actually fire.
-The bottom line is the honest part: the connectors and the multi-tenant query exist. The orchestrator is the service that runs them continuously.`,
+The bottom line is what runs today: the connectors and the multi-tenant query. The orchestrator is the service that runs them continuously.`,
   // Signal aggregation
-  `Why aggregation matters. Each dot is a hit from some rule on some platform. One by one, most of them are noise.
+    `Why aggregation matters. Each dot is a hit from some rule on some platform. One by one, most of them are noise.
 The blue ones are the same host, wks-0412, on four platforms inside forty minutes. Defender, Sentinel, CrowdStrike, Splunk. No single rule sees that. The orchestrator does, because it normalises to entities and every rule already knows its objective and techniques.
 The card on the right is the output: one signal, two objectives, two techniques, a score, and a hunt lead. Illustrative, but every field comes from objects you already write.`,
   // Open EDR
-  `And a sensor of our own. This one is exploring, an opportunity under the opentide project, not a commitment.
+    `And a sensor of our own. This one is exploring, an opportunity under the opentide project, not a commitment.
 The idea: a lightweight Rust agent, ETW on Windows, eBPF on Linux, Endpoint Security on macOS, and a central server for policy, telemetry and rule deployment.
 What makes it different is the right-hand column. Rules come from the same spec. Telemetry has a schema declared in visibility.toml from day one, so tests, backtests and synthetic logs work immediately. And the orchestrator queries it like any other platform.`,
   // Divider prove
-  `Chapter two: prove it before it ships. This is the chapter that makes agentic detection engineering safe.`,
+  `Chapter two: prove it before it ships. This is the chapter that keeps agentic detection engineering in check.`,
   // Test runner
-  `Detections get unit tests. A rule carries its cases: events that must fire it, events that must not.
+    `Detections get unit tests. A rule carries its cases: events that must fire it, events that must not.
 The runner injects them through the platform's own ingestion into a test tenant, runs the rule's query, and asserts the verdict.
 Look at the third case. Defender's own scan opening lsass fires the rule: a false positive, caught before review, not by an analyst at 3 a.m.
 Illustrative: the command and the tests block are the design.`,
   // Synthetic logs
-  `Who writes the test events? An agent. And this is close, because the inputs exist in 1.1.0.
+    `Who writes the test events? An agent. And this is close, because the inputs exist in 1.1.0.
 One: visibility.toml declares the dataset and its typed columns. Two: the language server already knows every table, column and type it supports. Three: the objective's signal says what behaviour to produce.
 The agent writes the event a real sensor would emit, and the engine checks it before injection: columns exist, types match, the rule fires and the near-miss does not.
 That is the difference between synthetic logs and made-up logs: the schema.`,
   // Backtest
-  `Unit tests tell you the rule can fire. Backtesting tells you how often it will.
+    `Unit tests tell you the rule can fire. Backtesting tells you how often it will.
 The orchestrator replays the new query over thirty days of every tenant. Here: 219 alerts, p95 of 18 a day against a budget of 12, four days over.
 The red bars are patch Tuesdays: CcmExec opening lsass. The agent proposes an exclusion, replays it, and p95 drops to 4.
 Bottom line: opentide query with a rule, every tenant and a since window already runs a rule on history. Backtesting makes it a gate.`,
   // Budget
-  `This is the slide for anyone worried about agents flooding the SOC.
+    `This is the slide for anyone worried about agents flooding the SOC.
 An agent can draft fifty rules a day. Your analysts cannot triage fifty rules' worth of alerts. So the SOC's capacity becomes a budget, in a file, in the repository: 400 alerts a day overall, 12 per rule at p95, 60 for credential access.
 The bar: 296 from production rules, 48 from staging, and this pull request adds 71. That is 15 over. CI fails, exit 1, before anyone has to argue about it.
 This is how agentic detection engineering stays in check: not by slowing agents down, but by giving them a budget they cannot exceed.`,
-  // Divider act
-  `Chapter three: agents, end to end. This is the one we double down on.`,
-  // Loop
-  `The continuous loop. Intel lands. The agent drafts the threat, the objective, the rule. It writes tests and runs the backtest. A person reviews and merges. Deployment goes to staging, and promotion needs its own approval. The orchestrator collects signals, and those signals are hunting leads and the next intel.
-Hunting is not a separate project anymore. It falls out of the loop.
-Today an agent-authored pull request takes about fifteen minutes, from the AgenTide trials we presented at FIRST CTI. The target: intel to staging in under an hour, with a person at every gate.`,
-  // Agents today
-  `This is real, from 1.1.0, so you can see what agents already have.
-Eleven MCP tools. Read the catalogue: search, chaining, coverage, graph. Check the work: validate a rule, the report, a query, explain a code. Touch a tenant: run a query, deploy a rule, deployment status.
-On the right, real output from our lab: I misspelled Data Breach. The finding has a code, the file, line and column, the field path, a help line, an edit to apply and the explain command. It is marked not safe, so the agent checks the help before applying it.
-That structure is why agents work well on opentide: they are not parsing prose.`,
-  // Review
-  `Agents write rules; agents should also review them.
-On a pull request, the reviewer agent checks threat alignment, tests and budget, objective signals without a rule, review dates, and data the rule needs. That last one is a real diagnostic today: kql_table_not_declared. The review date is real too: metadata.reviewed in rule::1.1, RFC 0008.
-And as a sweep over the catalogue: rules not reviewed in six months, rules without tests, rules drifting over budget. Each becomes a draft pull request. A person merges it.`,
-  // Gates
-  `This is the guardrail story in one picture. Every agent output climbs the same gates as a human's.
-Bottom up: schema and vocabularies, references and the chain, the query check in twelve languages, the live tenant check. All shipped. Then the three the roadmap adds: unit tests, backtest with the alert budget, and the reviewer agent. And at the top, a person approves promotion.
-Agents will keep getting faster. The gates are what make that speed safe.`,
   // Server
-  `opentide server. Today you need a repository, a CLI and CI. Many teams, especially the ones that would benefit most, do not want that.
+  `opentide server closes the prove chapter, because it puts all of it behind one protocol.
+Today you need a repository, a CLI and CI. Many teams, especially the ones that would benefit most, do not want that.
 The server gives any MCP client the whole workflow: versions, review, checks, simulation, backtesting, deploy. Same engine as the CLI. A git mirror if you want one.
 The foundation exists: opentide serve keeps a workspace warm behind JSON-RPC, and the workspace can already load from memory instead of disk. The server is that engine with storage, identity and review around it.`,
+  // Divider measure
+  `Chapter three: measure. Agents already do detection engineering on opentide. The next question is which model does it well, and how you would know.`,
+  // Bench
+  `The benchmark, in one picture.
+Left, a task. It reads like a ticket: lsass-access fires 18 times a day, bring it under 12 without losing a true positive. It comes with fixtures: a small repository, thirty days of history, a budget.
+Middle, the model under test. Any model, in two harnesses: bare, with only the prompt and the files, or with opentide's MCP tools and the language server.
+Right, the graders. This is what makes it different from most AI benchmarks: no judge model. The engine grades. Schema and vocabularies, queries in twelve languages: shipped. Unit tests, backtests, and ground truth: they come with chapter two.
+The score is simple: graders passed over graders run, per task, per track, per harness.
+Bottom: deterministic, held out, pinned, open.`,
+  // Bench tasks
+  `Six leading examples from the first task set, one per track.
+Intel to chain: read a report on LSASS dumping with comsvcs, write threat, objective and rule. Graded by validate strict and by ground truth: the technique must be T1003.001, and hidden tests must fire.
+Translate: port a Sentinel rule to Splunk and Elastic. All three must parse, and agree on every test event.
+Fix: make a broken repository validate clean, with the smallest diff and no new findings.
+Tune: the slide you saw in chapter two, as a task. Under budget, no lost true positive.
+Test: write events that fire and near-misses that do not. We mutate the rule to check the tests actually test something.
+Find the gap: a coverage question with one right answer.
+Every one of these is graded by a command that exists or is on this roadmap. Nothing is graded by opinion.`,
+  // Bench run
+  `One task end to end. Illustrative format, but every field maps to something the engine does.
+Left, the task file: an id, a track, the engine version it is pinned to, the prompt, the fixtures, and the grade block.
+Right, a run. The model used nine tool calls. Validate is clean, tests pass, the backtest is under budget. But the diff is fourteen lines against a maximum of ten, so it scores 0.75.
+That is the point: a partial score with a reason, not a vibe.
+Every run keeps its trace, its diff and its verdicts, so anyone can replay it.`,
+  // Leaderboard
+  `And a leaderboard. These numbers are illustrative: no runs are published yet.
+Rows are a model and a harness; columns are the six tracks. The first question we expect it to answer is how much the engine adds: the same model with opentide's MCP tools against the same model bare.
+The empty row is the invitation: run the suite on your model, with your harness.
+Four uses: choose the model your SOC runs on, prove a fine-tune is better, catch a regression when a vendor updates a model, and publish a score anyone can rerun.`,
   // Divider share
-  `Chapter four: speak the CTI language. Detections are intelligence, and CTI platforms have no good shape for them. We do.`,
+    `Chapter four: speak the CTI language. Detections are intelligence, and CTI platforms have no good shape for them. We do.`,
   // CTI
-  `MISP is shipped: opentide share publishes one Event per object, carrying the upstream opentide MISP object, with a TLP ceiling per destination.
+    `MISP is shipped: opentide share publishes one Event per object, carrying the upstream opentide MISP object, with a TLP ceiling per destination.
 Next: OpenCTI, which RFC 0005 already foresaw as an [[opencti]] block. STIX 2.1 bundles that carry the object intact with ATT&CK as attack-pattern references. TAXII 2.1 collections, to publish and to subscribe.
 Three principles from RFC 0005 carry over: a document transport, not a field mapper; TLP decides what leaves; sharing is not deployment.
 The ambition: opentide becomes the standard way detection content travels between organisations.`,
   // Ecosystem
   `Put together, this is the architecture.
-Who: engineers, analysts and any MCP client. Interfaces: CLI, MCP, language server, VS Code, TUI, SDKs, and the server. Engine: validate, lint, deploy, query, share, plus test, backtest and review. Runtime: fourteen platforms, the orchestrator, perhaps an EDR. Exchange: MISP, then OpenCTI, STIX and TAXII.
+Who: engineers, analysts and any MCP client. Interfaces: CLI, MCP, language server, VS Code, TUI, SDKs, and the server. Engine: validate, lint, deploy, query, share, plus test, backtest and the benchmark. Runtime: fourteen platforms, the orchestrator, perhaps an EDR. Exchange: MISP, then OpenCTI, STIX and TAXII.
 Underneath, one spec. That is what keeps an ecosystem this wide coherent.`,
   // Horizons
   `Now, next, then.
-Now is shipped: the Rust core, the platforms and languages, MCP, query on every tenant, MISP.
-Next is what we build first: the orchestrator, the test runner with synthetic logs, backtesting with alert budgets, and the reviewer agent closing the loop.
+Now is shipped: the Rust core, the platforms and languages, agentic detection engineering over MCP with skills and the language server, query on every tenant, MISP.
+Next is what we build first: the orchestrator, the test runner with synthetic logs, backtesting with alert budgets, and the detection engineering benchmark.
 Then, once the engine can prove what it ships: opentide server, the CTI standards, and an open EDR we are exploring.
-North star unchanged: intel to a reviewed, deployed detection in under an hour, with a person at every gate.`,
+North star: every agent and every model measured against one spec, with open tasks and open scores.`,
   // Close
   `Agents write the queries. The spec keeps them aligned.
-opentide: the architecture of detection engineering. Sense, prove, act, share. Thank you.`,
+opentide: the architecture of detection engineering. Sense, prove, measure, share. Thank you.`,
 ];
 
 export default [
@@ -3119,13 +3123,13 @@ export default [
   SynthLogs,
   Backtest,
   Budget,
-  // 03 · act
-  DividerAct,
-  Loop,
-  AgentsToday,
-  Review,
-  Gates,
   Server,
+  // 03 · measure
+  DividerMeasure,
+  Bench,
+  BenchTasks,
+  BenchRun,
+  Leaderboard,
   // 04 · share
   DividerShare,
   Cti,
