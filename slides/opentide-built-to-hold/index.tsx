@@ -162,35 +162,35 @@ const Trend = ({ value, label, note, children }: { value: string; label: string;
 );
 const Growth: Page = () => (
   <Slide
-    title="The code grew 8×. Bugs per line fell 9×."
+    title="The code grew 8×. By November, bugs per line had fallen 9×."
     lead="From September to November we added half a million lines, and the rate of new bug reports fell month after month."
     source="git history of opentide and language-server (no vendored or generated code), issues labelled bug, per month; December: the 1st to the 5th"
-    gap={36}
+    gap={28}
   >
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 112 }}>
       <Trend value="8×" label="more code" note="92k → 731k lines, September to 5 December 2026">
-        <Columns height={320}>
-          <Column label="Sep" value="92k" height={27.7} />
-          <Column label="Oct" value="216k" height={65} />
-          <Column label="Nov" value="583k" height={175.5} />
-          <Column label="5 Dec" value="731k" height={220} />
+        <Columns height={252}>
+          <Column label="Sep" value="92k" height={19.1} />
+          <Column label="Oct" value="216k" height={44.9} />
+          <Column label="Nov" value="583k" height={121.3} />
+          <Column label="5 Dec" value="731k" height={152} />
         </Columns>
       </Trend>
       <Trend value="9×" label="fewer bugs per line" note="8.7 → 1.0 bugs filed per 10,000 lines, each month, September to November 2026">
-        <Columns height={320}>
-          <Column label="Sep" value="8.7" height={220} tone="foe" />
-          <Column label="Oct" value="1.4" height={35.4} tone="foe" />
-          <Column label="Nov" value="1.0" height={25.3} tone="foe" />
-          <Column label="1 to 5 Dec" value="0.23" height={5.8} tone="foe" />
+        <Columns height={252}>
+          <Column label="Sep" value="8.7" height={152} tone="foe" />
+          <Column label="Oct" value="1.4" height={24.5} tone="foe" />
+          <Column label="Nov" value="1.0" height={17.5} tone="foe" />
+          <Column label="1 to 5 Dec" value="0.23" height={4} tone="foe" />
         </Columns>
-        <At x={440} y={56} w={368} align="right" style={{ color: 'var(--mut)' }}>
+        <At x={440} y={20} w={368} align="right" style={{ color: 'var(--mut)' }}>
           December, 5 days so far:
           <br />
           17 reports, most from our proofs
         </At>
       </Trend>
     </div>
-    <p style={{ marginTop: 22, paddingTop: 20, borderTop: '2px solid var(--line)', display: 'flex', alignItems: 'baseline', gap: 20, lineHeight: 1.1 }}>
+    <p style={{ marginTop: 14, paddingTop: 14, borderTop: '2px solid var(--line)', display: 'flex', alignItems: 'baseline', gap: 20, lineHeight: 1.1 }}>
       <b style={{ fontSize: 48, letterSpacing: '-0.04em' }}>8 h</b> median time to fix a reported bug
     </p>
   </Slide>
