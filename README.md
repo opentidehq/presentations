@@ -1,17 +1,19 @@
 # opentide presentations
 
 Private decks and workshops for [opentide](https://opentide.org), built with [open-slide](https://open-slide.dev)
-(React pages on a 1920×1080 canvas). Every deck shares one theme, `opentide-coastal`: the opentide.org light
-register, white and Pantone Reflex Blue, Inter and JetBrains Mono, with the ASCII tide on covers and dividers.
+(React pages on a 1920×1080 canvas). Every deck shares one theme, `opentide`, and one component kit, [`kit/`](kit/index.tsx):
+the design system of opentide.org in Reflex Blue, yellow and white, with a live current on covers and dividers.
 
 ## Decks
 
 | Deck | Pages | What it is |
 | --- | --- | --- |
-| [`slides/opentide`](slides/opentide/index.tsx) | 39 | **The founding deck** (8 October 2026, opentide 0.11.0): what opentide is, why it matters, why the engine was re-released as a CLI for agentic detection engineering, and what comes next. Export: [`exports/opentide.pdf`](exports/opentide.pdf). |
-| [`slides/opentide-workshop`](slides/opentide-workshop/index.tsx) | 32 | **Workshop: detection engineering with a coding agent** (opentide 0.16.0). From an empty folder to a threat → objective → rule chain in a pull request: the prompts to type, what the agent does, what to expect, and four labs. Export: [`exports/opentide-workshop.pdf`](exports/opentide-workshop.pdf). |
-| [`slides/opentide-language-server`](slides/opentide-language-server/index.tsx) | 15 | **How opentide reads a query** (language server 0.10.0): the Rust engine behind the editor, for a mixed audience. Tokens, the syntax tree, error recovery, analyzers and catalogs, YAML injection, measured speed-ups, and the hosts it ships in. Animated and hoverable. Export: [`exports/opentide-language-server.pdf`](exports/opentide-language-server.pdf). |
-| [`slides/opentide-horizon`](slides/opentide-horizon/index.tsx) | 23 | **The architecture of detection engineering** (roadmap, December 2026, after opentide 1.1.0). Sense, prove, measure, share: the orchestrator and signal aggregation, an open EDR, a test runner with synthetic logs, backtesting and alert budgets in CI, opentide server over MCP, a detection engineering benchmark that grades any model with the engine, and CTI exchange with OpenCTI, STIX 2.1 and TAXII 2.1. Roadmap artefacts are labelled illustrative. Export: [`exports/opentide-horizon.pdf`](exports/opentide-horizon.pdf). |
+| [`slides/opentide`](slides/opentide/index.tsx) | 48 | **The founding deck** (8 October 2026, opentide 0.11.0): what opentide is, why it matters, why the engine was re-released as a CLI for agentic detection engineering, and what comes next. Export: [`exports/opentide.pdf`](exports/opentide.pdf). |
+| [`slides/opentide-workshop`](slides/opentide-workshop/index.tsx) | 40 | **Workshop: detection engineering with a coding agent** (opentide 0.16.0). From an empty folder to a threat → objective → rule chain in a pull request: the prompts to type, what the agent does, what to expect, and four labs. Export: [`exports/opentide-workshop.pdf`](exports/opentide-workshop.pdf). |
+| [`slides/opentide-language-server`](slides/opentide-language-server/index.tsx) | 21 | **How opentide reads a query** (language server 0.10.0): the Rust engine behind the editor, for a mixed audience. Tokens, the syntax tree, error recovery, analyzers and catalogs, YAML injection, measured speed-ups, and the hosts it ships in. Animated and hoverable. Export: [`exports/opentide-language-server.pdf`](exports/opentide-language-server.pdf). |
+| [`slides/opentide-horizon`](slides/opentide-horizon/index.tsx) | 36 | **The architecture of detection engineering** (roadmap, December 2026, after opentide 1.1.0). Sense, prove, measure, share: the orchestrator and signal aggregation, an open EDR, a test runner with synthetic logs, backtesting and alert budgets in CI, opentide server over MCP, a detection engineering benchmark that grades any model with the engine, and CTI exchange with OpenCTI, STIX 2.1 and TAXII 2.1. Roadmap artefacts are labelled illustrative. Export: [`exports/opentide-horizon.pdf`](exports/opentide-horizon.pdf). |
+| [`slides/opentide-built-to-hold`](slides/opentide-built-to-hold/index.tsx) | 44 | **Fast by agents. Bulletproof by construction.** (December 2026): how opentide is tested, from fuzzing and mutation testing to formal proofs. Export: [`exports/opentide-built-to-hold.pdf`](exports/opentide-built-to-hold.pdf). |
+| [`slides/LT_hacklu2026`](slides/LT_hacklu2026/index.tsx) | 17 | **The hack.lu 2026 lightning talk.** Export: [`exports/LT_hacklu2026.pdf`](exports/LT_hacklu2026.pdf). |
 
 Every terminal window, JSON envelope and file tree in the workshop comes from a real run of the pinned
 version (`pnpm lab`). Speaker notes are on every page.
@@ -27,7 +29,7 @@ pnpm dev            # http://localhost:5173 — pick a deck
 
 - `F` fullscreen, `Enter` play mode, `P` presenter view (speaker notes and a timer in a second window).
 - `→` / `Space` next, `←` previous.
-- The tide is live only on the page being shown; move the pointer over it to stir the water.
+- The water moves only on the page being shown. Viewers who ask for reduced motion get a still picture.
 
 ## Make or change a deck
 
@@ -36,10 +38,10 @@ are set up:
 
 - [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` links to it): hard rules and which skill to use.
 - [`.agents/skills/opentide-deck`](.agents/skills/opentide-deck/SKILL.md): our house rules — brand, messaging,
-  facts from real runs, which deck to copy components from, review and export.
+  facts from real runs, the shared slide kit, review and export.
 - `create-slide`, `slide-authoring`, `apply-comments`, `create-theme`, `current-slide`: the open-slide skills,
   synced from `@open-slide/core` with `pnpm sync:skills`.
-- [`themes/opentide-coastal.md`](themes/opentide-coastal.md): the theme `create-slide` offers first.
+- [`themes/opentide.md`](themes/opentide.md): the theme `create-slide` offers first.
 
 Useful commands:
 

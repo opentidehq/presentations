@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Export a deck to a vector PDF, one 1920×1080 page per slide page.
-// The ASCII tide prints as its still frame, like thumbnails do.
+// The water on blue pages prints as its still picture, like thumbnails do.
 //
 //   pnpm export:pdf <deck-id>                 → exports/<deck-id>.pdf
 //
