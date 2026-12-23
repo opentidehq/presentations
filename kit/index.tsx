@@ -1,8 +1,8 @@
 // The slide kit: the opentide design system on open-slide's 1920 by 1080 canvas.
 // Every deck imports its frame, water, code, tables and diagrams from here, so a change to the
 // visual language is one change. The rules are in themes/opentide.md.
-import { type SlideTransition, useIsActivePage, useSlidePageNumber } from '@open-slide/core';
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { MorphElement, type SlideTransition, Step, Steps, useIsActivePage, useSlidePageNumber } from '@open-slide/core';
+import { type CSSProperties, Fragment, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
 import waterCaught from '@assets/water/water-caught.png';
 import waterCover from '@assets/water/water-cover.png';
 import waterFoot from '@assets/water/water-foot.png';
@@ -19,6 +19,17 @@ export const transition: SlideTransition = {
   exit: { duration: 260, keyframes: [{ opacity: 1 }, { opacity: 1 }] },
   enter: { duration: 260, keyframes: [{ opacity: 0 }, { opacity: 1 }] },
 };
+
+/** For two neighbouring pages that show the same object, with the same words and colours: give it the
+    same `morph` name on both, and set this as `transition` on both pages. The object moves and the rest
+    of the page fades in around it. Objects whose words or colours differ look muddy halfway: don't. */
+export const morphing: SlideTransition = {
+  duration: 320,
+  exit: { duration: 320, keyframes: [{ opacity: 1 }, { opacity: 1 }] },
+  enter: { duration: 320, easing: 'cubic-bezier(0, 0, 0.2, 1)', keyframes: [{ opacity: 0 }, { opacity: 1 }] },
+  morph: { duration: 760, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+};
+const Morph = ({ id, children }: { id?: string; children: ReactElement }) => (id ? <MorphElement id={id}>{children}</MorphElement> : children);
 
 const WAVES =
   'M80-120v-80q38 0 68-14.5t65-40.5q30 25 65.5 39.5T347-201q33 0 69-14t65-40q32 28 66 41t68 13q33 0 64.5-13t69.5-41q39 30 69 42.5t62 12.5v80q-35 0-67.5-9.5T749-157q-32 20-66.5 28.5T615-120q-33 0-67.5-8.5T481-157q-29 19-64 28t-70 9q-34 0-68-9t-66-28q-31 18-64.5 27.5T80-120Zm0-180v-80q0-97 37.5-181T220-707q65-62 152.5-97.5T560-840q33 0 65.5 3.5T684-827q-21 32-32.5 67.5T640-693q0 55 39 94t94 39h107v80H773q-89 0-151-62t-62-151q0-14 2-29.5t6-30.5q-74 18-121 76.5T400-540q0 36 11.5 68.5T444-410q8-5 17-11.5t19-13.5q29 26 67 40t68 14q30 0 67-14.5t67-39.5q32 24 63.5 39.5T880-380v80q-35 0-67.5-9.5T749-337q-32 20-65 28.5t-69 8.5q-36 0-72-10t-62-27q-31 19-65 27.5t-69 9.5q-35 1-69-9t-65-28q-31 18-64.5 27.5T80-300Zm265-81h10q5 0 10-1-22-35-33.5-75T320-540q0-81 37-146.5T460-794v44q-62 16-114.5 48.5t-92 78.5Q214-577 190-520.5T161-400q15-9 26-16t26-19q37 27 67 40.5t65 13.5Zm-75-168Z';
@@ -237,10 +248,12 @@ export const Close = ({ title, lead, command = 'pip install opentide', links }: 
 // ── Words ────────────────────────────────────────────────────────────────────
 export type Tone = 'full' | 'past' | 'caught' | 'fail';
 /** An outlined tag. Passed is `full`, failed is `fail`, off is `past`; `caught` is the one yellow thing. */
-export const Status = ({ tone, children, style }: { tone?: Tone; children: ReactNode; style?: CSSProperties }) => (
-  <span className={`status ${tone ?? ''}`} style={style}>
-    {children}
-  </span>
+export const Status = ({ tone, morph, children, style }: { tone?: Tone; morph?: string; children: ReactNode; style?: CSSProperties }) => (
+  <Morph id={morph}>
+    <span className={`status ${tone ?? ''}`} style={style}>
+      {children}
+    </span>
+  </Morph>
 );
 export const M = ({ children, style }: { children: ReactNode; style?: CSSProperties }) => <code style={style}>{children}</code>;
 
@@ -320,6 +333,7 @@ export const Code = ({
   leading = 1.6,
   mark,
   inset = 40,
+  morph,
   style,
 }: {
   code: string;
@@ -332,29 +346,32 @@ export const Code = ({
   mark?: string | (string | undefined)[];
   /** Space at the sides, for code that stands in a column. */
   inset?: number;
+  morph?: string;
   style?: CSSProperties;
 }) => {
   const lines = highlight(code, lang);
   return (
-    <figure className="code" style={{ alignSelf: 'start', ['--inset' as string]: `${inset}px`, ...style }}>
-      {(title || tag) && (
-        <figcaption>
-          <span>{title}</span>
-          <span>{tag}</span>
-        </figcaption>
-      )}
-      <pre style={{ fontSize: size, lineHeight: leading }}>
-        <code>
-          {lines.map((line, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a fixed text
-            <Fragment key={i}>
-              {paint(line, Array.isArray(mark) ? mark : [mark], String(i))}
-              {i < lines.length - 1 ? '\n' : ''}
-            </Fragment>
-          ))}
-        </code>
-      </pre>
-    </figure>
+    <Morph id={morph}>
+      <figure className="code" style={{ alignSelf: 'start', ['--inset' as string]: `${inset}px`, ...style }}>
+        {(title || tag) && (
+          <figcaption>
+            <span>{title}</span>
+            <span>{tag}</span>
+          </figcaption>
+        )}
+        <pre style={{ fontSize: size, lineHeight: leading }}>
+          <code>
+            {lines.map((line, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a fixed text
+              <Fragment key={i}>
+                {paint(line, Array.isArray(mark) ? mark : [mark], String(i))}
+                {i < lines.length - 1 ? '\n' : ''}
+              </Fragment>
+            ))}
+          </code>
+        </pre>
+      </figure>
+    </Morph>
   );
 };
 
@@ -401,10 +418,12 @@ export const Bar = ({ label, of, value, tone, height = 56 }: { label: ReactNode;
 // ── Diagrams ─────────────────────────────────────────────────────────────────
 export type NodeKind = 'main' | 'now' | 'foe' | 'out';
 /** A box of a diagram, placed in pixels in the nearest positioned parent (`.slide-main` is one). */
-export const Node = ({ x, y, w, h, kind, children, style }: { x: number; y: number; w: number; h: number; kind?: NodeKind; children: ReactNode; style?: CSSProperties }) => (
-  <div className={`node ${kind ?? ''}`} style={{ position: 'absolute', left: x, top: y, width: w, height: h, ...style }}>
-    {children}
-  </div>
+export const Node = ({ x, y, w, h, kind, morph, children, style }: { x: number; y: number; w: number; h: number; kind?: NodeKind; morph?: string; children: ReactNode; style?: CSSProperties }) => (
+  <Morph id={morph}>
+    <div className={`node ${kind ?? ''}`} style={{ position: 'absolute', left: x, top: y, width: w, height: h, ...style }}>
+      {children}
+    </div>
+  </Morph>
 );
 /** A straight 4px line through `points`, in the same pixels as the nodes, with a plain head at its end. */
 export const Arrow = ({ points, color = 'var(--ink)', dashed, head = true, width = 4 }: { points: [number, number][]; color?: string; dashed?: boolean; head?: boolean; width?: number }) => {
@@ -426,4 +445,75 @@ export const Arrow = ({ points, color = 'var(--ink)', dashed, head = true, width
 /** Words placed in a diagram. 24px at the least. */
 export const At = ({ x, y, w, align = 'left', size = 24, children, style }: { x: number; y: number; w?: number; align?: 'left' | 'center' | 'right'; size?: number; children: ReactNode; style?: CSSProperties }) => (
   <div style={{ position: 'absolute', left: x, top: y, width: w, textAlign: align, fontSize: size, lineHeight: 1.35, whiteSpace: w ? undefined : 'nowrap', ...style }}>{children}</div>
+);
+
+// ── People and the loop ──────────────────────────────────────────────────────
+const STAGE = 148;
+const PITCH = (1210 - STAGE) / 5;
+const Track = ({ y, people = [] }: { y: number; /** the gaps a person stands in, from 0 */ people?: number[] }) => (
+  <>
+    {['Read', 'Write', 'Check', 'Merge', 'Deploy', 'Watch'].map((stage, i) => (
+      <Fragment key={stage}>
+        <Node x={518 + i * PITCH} y={y} w={STAGE} h={80} style={{ padding: 0, alignItems: 'center' }}>
+          {stage}
+        </Node>
+        {i < 5 && !people.includes(i) && <Arrow points={[[518 + i * PITCH + STAGE, y + 40], [518 + (i + 1) * PITCH, y + 40]]} />}
+        {i < 5 && people.includes(i) && <Person x={518 + i * PITCH + STAGE + (PITCH - STAGE) / 2} y={y + 40} />}
+      </Fragment>
+    ))}
+  </>
+);
+const Person = ({ x, y }: { x: number; y: number }) => (
+  <svg width={52} height={52} viewBox="0 0 52 52" aria-hidden="true" style={{ position: 'absolute', left: x - 26, top: y - 26 }}>
+    <circle cx={26} cy={26} r={26} fill="var(--acc)" />
+    <circle cx={26} cy={19} r={7.5} fill="var(--on)" />
+    <path d="M11.5 41 C11.5 33 18 29.5 26 29.5 S40.5 33 40.5 41" fill="var(--on)" />
+  </svg>
+);
+const Way = ({ y, name, tag, children }: { y: number; name: string; tag?: ReactNode; children: ReactNode }) => (
+  <>
+    {y > 0 && <div style={{ position: 'absolute', left: 0, right: 0, top: y - 32, height: 2, background: 'var(--line)' }} />}
+    <At x={0} y={y} w={450} size={26}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 10 }}>
+        <span className="slide-sub">{name}</span>
+        {tag}
+      </span>
+      {children}
+    </At>
+  </>
+);
+/** Where people stand: at every step, at the merge as opentide has it today, or above the loop, which is
+    where opentide is going and is never shown as shipped. Fills the main part of a `Slide`; each way is a click. */
+export const LoopWays = () => (
+  <Steps>
+    <Step>
+      <Way y={0} name="In the loop">
+        A person approves every step. Work moves when they get to it.
+      </Way>
+      <Track y={28} people={[0, 1, 2, 3, 4]} />
+    </Step>
+    <Step>
+      <Way y={212} name="Today" tag={<Status tone="full">opentide 1.4.1</Status>}>
+        Agents write, CI checks and the pipeline deploys. Only the merge waits for a person.
+      </Way>
+      <Track y={250} people={[2]} />
+    </Step>
+    <Step>
+      <Way y={442} name="Above the loop" tag={<Status>The goal</Status>}>
+        You set the limits, and only the exceptions come up to you. This is where opentide is going, end to end.
+      </Way>
+      <Panel tone="sun" style={{ position: 'absolute', left: 518, top: 442, width: 1210, height: 76, padding: 0 }}>
+        <Person x={48} y={38} />
+        <At x={94} y={18} size={30}>
+          <b>You set the limits</b>
+        </At>
+      </Panel>
+      <Arrow points={[[518 + 2 * PITCH + STAGE / 2, 604], [518 + 2 * PITCH + STAGE / 2, 520]]} dashed />
+      <Arrow points={[[518 + 5 * PITCH + STAGE / 2, 604], [518 + 5 * PITCH + STAGE / 2, 520]]} dashed />
+      <At x={518 + 2 * PITCH + STAGE / 2 + 24} y={544} size={26}>
+        Only the exceptions come up
+      </At>
+      <Track y={604} />
+    </Step>
+  </Steps>
 );

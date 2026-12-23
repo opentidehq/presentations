@@ -16,8 +16,8 @@ components from there and never copy them into a deck, so that a change to the l
 | Reflex Blue | `#001489` | words, lines and filled shapes on white; the ground of covers, dividers and the close |
 | Sun yellow | `#ffcc00` | the one thing to look at: a filled shape with blue words, at most one per slide. On blue, one or two words of the title |
 | White | `#ffffff` | the ground of every content slide |
-| Threat red | `var(--foe)` | a threat, or what breaks. Nothing else |
-| Black | `var(--code-bg)` | code and terminals, with rich syntax colours |
+| Threat red | `#e5352b` | a threat, or what breaks. Nothing else. `var(--foe)` |
+| Black | `#0a0a0a` | code and terminals, with rich syntax colours |
 
 Use the variables in `kit/kit.css`, not raw values. A pass is a filled blue `Status`, not green: green
 appears only in terminals and as a syntax colour. Yellow is never text on white.
@@ -44,6 +44,7 @@ code 24 to 30 px, cover 132 to 168 px. **No text under 24 px**, apart from the f
 | Code | `Code`: at most 18 lines; `mark` points at one or two terms |
 | Data | `Table`, `Bars` and `Bar`: a value on or beside every mark |
 | Diagrams | `Node`, `Arrow`, `At`: straight 4 px arrows that meet the middle of an edge and cross no words |
+| Where people stand | `LoopWays`: in the loop, at the merge today, above the loop. Above the loop is never shown as shipped |
 
 Platform logos are in `assets/platforms/`.
 
@@ -52,6 +53,9 @@ Platform logos are in `assets/platforms/`.
 One 260 ms fade between pages, re-exported from the kit as `transition`. `<Steps>` only where the order is
 the point. The water moves only on the page being shown; thumbnails, PDFs and viewers who ask for reduced
 motion get its still picture.
+
+`morph` on a `Node`, `Code` or `Status`, with `morphing` set as `transition` on both pages, carries one
+object from a page to the next. Only for an object with the same words and colours on both.
 
 ## Avoid
 
@@ -75,4 +79,4 @@ const Objects: Page = () => (
 );
 ```
 
-`themes/opentide.demo.tsx` shows a cover, a content page, code and a close.
+`themes/opentide.demo.tsx` has a page for every layout; the Themes page of `pnpm dev` shows it.

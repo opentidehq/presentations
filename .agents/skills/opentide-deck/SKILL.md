@@ -22,6 +22,7 @@ description: House rules for opentide decks in this repo — brand register, mes
 - A title is a full statement, two lines at most. Then one thing, filling the height. No text under 24 px: split the page instead of shrinking it, and split its notes with it.
 - Real artefacts (YAML, commands, JSON) in black code blocks. Charts carry a value on or beside every mark.
 - No gradients, shadows, pills, eyebrows, icons above headings, emoji or decorative motion.
+- Motion: `<Steps>` where the order is the point, and `morph` with `morphing` (kit) for one object that looks the same on two neighbouring pages. Nothing decorative.
 
 ## 3. Messaging
 
@@ -29,6 +30,7 @@ description: House rules for opentide decks in this repo — brand register, mes
 - Lead with **threat alignment, maintainability, speed and quality**. The house close: "Agents write the queries. The spec keeps them aligned."
 - Never use an "honesty" angle ("tools that never lie", "keeps them honest", "never fakes a pass").
 - Do not pitch capability limits (deploy-only badges, "supported: false", stub tools) as values. Mention one only when an audience will hit it in practice, as a plain fact.
+- **Machine speed.** "Detection at machine speed. People above the loop." In the loop: a person approves every step. Today: agents write, CI checks, the pipeline deploys, and only the merge waits for a person. Above the loop is where opentide is going, and is never written as shipped. The kit's `LoopWays` draws the three.
 
 ## 4. Facts
 
@@ -41,5 +43,5 @@ description: House rules for opentide decks in this repo — brand register, mes
 
 1. `pnpm dev`, then `pnpm shots <deck-id>` writes every page to `.shots/<deck-id>/pNN.png` at 1920×1080. Look at each one: overflow, labels that collide or sit on a line, orphan words, wrapped mono tokens, empty halves of a page.
 2. `pnpm typecheck` must pass.
-3. Speaker notes for every page in `export const notes`.
+3. Speaker notes for every page in `export const notes`, with a "Click:" for each step of a stepped page.
 4. `pnpm export:pdf <deck-id>` writes `exports/<deck-id>.pdf`. Commit the PDF when the deck is ready to share; PPTX exports stay out of git.
