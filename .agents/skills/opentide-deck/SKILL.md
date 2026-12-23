@@ -1,27 +1,27 @@
 ---
 name: opentide-deck
-description: House rules for opentide decks in this repo — brand register, messaging, how to source facts and real CLI output, which deck to copy components from, and how to review and export. Use whenever you create or edit any deck under slides/ in opentidehq/presentations, together with create-slide (new decks) and slide-authoring (the technical how). Triggers on "opentide deck", "workshop", "talk", "slides about opentide", or any edit to slides/opentide*.
+description: House rules for opentide decks in this repo — brand register, messaging, how to source facts and real CLI output, the shared slide kit, and how to review and export. Use whenever you create or edit any deck under slides/ in opentidehq/presentations, together with create-slide (new decks) and slide-authoring (the technical how). Triggers on "opentide deck", "workshop", "talk", "slides about opentide", or any edit to slides/opentide*.
 ---
 
 # opentide decks
 
 `create-slide` owns the workflow and `slide-authoring` owns the technical how. This skill adds what is specific to opentide decks. Where they disagree on brand or content, this skill wins.
 
-## 1. Start from the theme and a sibling deck
+## 1. Start from the theme and the kit
 
-- Theme: `themes/opentide-coastal.md`. Pick it in `create-slide` (it settles the aesthetic question) and set `theme: 'opentide-coastal'` in `meta`.
-- Components: copy the infrastructure block (design, fonts, motion CSS, transitions, `TideMark`, `Icon`, `TopBar`, `Footer`, `Stage`, `Frame`, `H`, `Lead`, `M`, `Label`, `Chip`, `Code`, the ASCII tide, `Divider`, `CTerm`, the `D*` loop-diagram helpers) from **`slides/opentide-workshop/index.tsx`**, everything above the `Workshop patterns` banner. It is the smaller, newer copy of `slides/opentide/index.tsx`.
-- Rename the style ids (`osd-fonts-<deck-id>`, `osd-motion-<deck-id>`) so decks never fight over one `<style>` tag.
-- Replace the `Q_*` glyph strings with material from the new deck: the tide is made of real KQL, SPL, YAML and commands from that chapter.
-- Workshop decks can reuse `Prompt` (a verbatim prompt card, "you → agent"), `Expect` (what the agent does + the call behind it), `ColHead` and `Note`.
-- Shared brand files live in `assets/brand/` and `assets/fonts/`; import via `@assets/...`.
+- Theme: `themes/opentide.md`. Pick it in `create-slide` (it settles the aesthetic question) and set `theme: 'opentide'` in `meta`.
+- Components: import them from the shared kit, `kit/index.tsx` (`Cover`, `Divider`, `Close`, `Slide`, `Rows`, `Stat`, `Panel`, `Prompt`, `Code`, `Table`, `Bars`, `Node`, `Arrow`, `At`, `Status`, `M`). Never copy them into a deck. Small components that only one deck needs go in that deck.
+- Every deck re-exports `transition` from the kit and carries the same `design` literal: copy it from `slides/opentide/index.tsx`, which is also the deck to match for quality.
+- A change to `kit/` changes every deck: render all of them before you commit it.
 
 ## 2. Brand
 
-- Light register only: white pages, Pantone Reflex Blue `#001489` as the single accent, Inter + JetBrains Mono. Never yellow on white; no dark page backgrounds. Navy is allowed only inside terminal windows.
-- Red and green only for a failed or passed result.
-- Lowercase mono eyebrows, hairline tables, real artefacts (YAML, commands, JSON) instead of illustrations. No gradients, glass, emoji, icon-card grids, or uppercase tracked eyebrows.
-- The ASCII tide appears on the cover, chapter dividers and the close only.
+- White content pages; blue (`#001489`) only for the cover, dividers and close, where the water runs with red threats loose in it, caught (yellow) at the end.
+- Yellow is a filled shape with blue words, at most one per slide: the one thing to look at. Never yellow text on white.
+- Red only for a threat or what breaks. No green outside terminals and syntax colours.
+- A title is a full statement, two lines at most. Then one thing, filling the height. No text under 24 px: split the page instead of shrinking it, and split its notes with it.
+- Real artefacts (YAML, commands, JSON) in black code blocks. Charts carry a value on or beside every mark.
+- No gradients, shadows, pills, eyebrows, icons above headings, emoji or decorative motion.
 
 ## 3. Messaging
 
@@ -39,7 +39,7 @@ description: House rules for opentide decks in this repo — brand register, mes
 
 ## 5. Review and export
 
-1. `pnpm dev`, then `pnpm shots <deck-id>` writes every page to `.shots/<deck-id>/pNN.png` at 1920×1080. Look at each one: overflow, wrapped mono tokens, empty halves of a page.
+1. `pnpm dev`, then `pnpm shots <deck-id>` writes every page to `.shots/<deck-id>/pNN.png` at 1920×1080. Look at each one: overflow, labels that collide or sit on a line, orphan words, wrapped mono tokens, empty halves of a page.
 2. `pnpm typecheck` must pass.
 3. Speaker notes for every page in `export const notes`.
 4. `pnpm export:pdf <deck-id>` writes `exports/<deck-id>.pdf`. Commit the PDF when the deck is ready to share; PPTX exports stay out of git.

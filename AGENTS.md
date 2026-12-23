@@ -1,18 +1,19 @@
 # opentidehq/presentations — Agent Guide
 
-You are authoring **opentide slides** in this repo, with [open-slide](https://open-slide.dev). Every slide is arbitrary React code that you write. Decks live side by side under `slides/`; each one is self-contained.
+You are authoring **opentide slides** in this repo, with [open-slide](https://open-slide.dev). Every slide is arbitrary React code that you write. Decks live side by side under `slides/`; they share one look, the kit in `kit/`.
 
 ## Hard rules
 
 - Put your slide under `slides/<kebab-case-id>/`.
 - The entry is `slides/<id>/index.tsx`.
 - Put slide-specific images/videos/fonts under `slides/<id>/assets/`. For assets reused across decks or themes (logos, avatars), use the global `assets/` folder and import via `@assets/...`.
+- Take the look from the shared kit (`kit/index.tsx`); do not copy its components into a deck. A change to `kit/` changes every deck, so make one only when asked, and check all the decks after it.
 - Do **not** touch `package.json`, `open-slide.config.ts`, `scripts/`, or decks other than the one you were asked to change.
 - Do not add dependencies. Use only `react` and standard web APIs.
 
 ## Which skill to use
 
-- **Anything opentide** (every deck here) — read the `opentide-deck` skill first: brand register, messaging, where facts and real CLI output come from, which deck to copy components from, and the review/export loop. It sits on top of the open-slide skills below and wins on brand and content.
+- **Anything opentide** (every deck here) — read the `opentide-deck` skill first: brand register, messaging, where facts and real CLI output come from, the shared slide kit, and the review/export loop. It sits on top of the open-slide skills below and wins on brand and content.
 - **Drafting a new deck** — use the `create-slide` skill. It walks through scoping questions, structure, and hand-off.
 - **Applying inspector comments** (`@slide-comment` markers in a page) — use the `apply-comments` skill.
 - **Creating or extracting a theme** — use the `create-theme` skill. Themes live as markdown under `themes/<id>.md` and are read by `create-slide` before authoring.
