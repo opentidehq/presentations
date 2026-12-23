@@ -3,13 +3,13 @@
 # Every terminal window, JSON envelope and file tree on a slide should come
 # from a run like this, against the version the deck names.
 #
-#   pnpm lab                       # opentide 0.16.0 → .lab/soc
-#   OPENTIDE_VERSION=0.15.0 pnpm lab   # any other release
+#   pnpm lab                       # opentide 1.4.1 → .lab/soc
+#   OPENTIDE_VERSION=1.4.0 pnpm lab   # any other release
 #
 # Then: source .lab/venv/bin/activate && cd .lab/soc && opentide …
 set -euo pipefail
 
-VERSION="${OPENTIDE_VERSION:-0.16.0}"
+VERSION="${OPENTIDE_VERSION:-1.4.1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)/.lab"
 REPO="$ROOT/soc"
 export NO_COLOR=1 COLUMNS=110
@@ -32,7 +32,7 @@ opentide setup mcp --claude-code --yes
 opentide setup skills --yes --claude-code --name "SOC Detections" --org "Example Corp"
 opentide setup hooks --yes
 opentide generate >/dev/null 2>&1
-opentide validate --strict
+opentide validate --strict --allow-empty  # the repo has no objects yet
 
 echo
 echo "opentide $VERSION lab ready: $REPO"

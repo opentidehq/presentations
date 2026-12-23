@@ -1,12 +1,15 @@
-import type { DesignSystem, Page, SlideMeta } from '@open-slide/core';
+import { type DesignSystem, type Page, type SlideMeta, Step as Reveal, Steps } from '@open-slide/core';
 import type { CSSProperties, ReactNode } from 'react';
 import { Arrow, At, Close, Code, Cover, Divider, M, Node, type NodeKind, Panel, Row, Rows, Slide, Stat, Status, Table } from '../../kit';
 import { highlight } from '../../kit/highlight';
 
 // opentide, built to hold: how opentide grows at agent speed while defects fall, in seven layers.
 // Audience: non-technical. Big numbers, one idea per page, real figures only.
-// Figures: opentide repository and its CHANGELOG at 69d6a3ae1 (5 Dec 2026), the nightly run of
-// 5 Dec 2026, the Verus and fuzzing plans (epics #2587, #2710, #2759).
+// Figures: the opentide repository at the end of 22 Dec 2026 (d89011a61, 1.4.1 released), its CI run
+// 51197918955 of that night (tests, proofs), the nightly run 50706924694 of 21 Dec 2026, the GitHub
+// API (pull requests, issues labelled bug and mutants) and PyPI. Lines: .rs, and .py of src/ and
+// tests/, tests included, without vendor/ and generated files (until November, with the
+// language-server repository's).
 // Its look is the slide kit in kit/; the rules are in themes/opentide.md.
 
 export { transition } from '../../kit';
@@ -115,8 +118,8 @@ const Opening: Page = () => (
         Fast by agents. <span className="sun-t">Bulletproof by construction.</span>
       </>
     }
-    lead="How we grow opentide at agent speed while bugs go down. Correct by construction: the build and the development system will not let a wrong change through."
-    meta="Engineering, December 2026, opentide 1.2.0"
+    lead="How we grow opentide at agent speed, with fewer bugs per line than in September. Correct by construction: the build and the development system will not let a wrong change through."
+    meta="Engineering, 22 December 2026, opentide 1.4.1"
   />
 );
 
@@ -124,7 +127,7 @@ const Speed: Page = () => (
   <Slide
     title="1,269 changes merged in November. 42 a day."
     lead="Agents changed how fast we build. Speed is the easy part. Staying right at this pace is the real work."
-    source="github.com/opentidehq/opentide, merged pull requests per month, releases on PyPI"
+    source="github.com/opentidehq/opentide, merged pull requests per month, releases on PyPI (candidates left out), to 22 December 2026"
     mainStyle={{ display: 'grid', gridTemplateColumns: '1120px 1fr', gap: 96 }}
   >
     <div>
@@ -135,13 +138,13 @@ const Speed: Page = () => (
         <Column label="Sep" value="121" height={40} />
         <Column label="Oct" value="152" height={50.3} />
         <Column label="Nov" value="1,269" height={420} tone="hot" size={48} />
-        <Column label="1 to 5 Dec" value="226" height={74.8} tone="d3" />
+        <Column label="1 to 22 Dec" value="1,139" height={377} tone="d3" />
       </Columns>
-      <p style={{ marginTop: 22, fontSize: 24, color: 'var(--mut)' }}>Changes (pull requests) merged per month, 2026. December is five days.</p>
+      <p style={{ marginTop: 22, fontSize: 24, color: 'var(--mut)' }}>Changes (pull requests) merged per month, 2026. December to the 22nd.</p>
     </div>
     <Rows style={{ ['--row' as string]: '40px', alignSelf: 'start' }}>
-      <Stat value="55" label="releases since 9 September" note="1.0.0 on 25 Nov, 1.2.0 on 3 Dec" size={128} />
-      <Stat value="8×" label="more code than in September" note="92k → 731k lines" size={128} />
+      <Stat value="52" label="changes a day in December" note="1,139 merged from the 1st to the 22nd" size={128} />
+      <Stat value="59" label="releases since 9 September" note="1.0.0 on 25 Nov, 1.4.1 on 19 Dec" size={128} />
     </Rows>
   </Slide>
 );
@@ -163,17 +166,18 @@ const Trend = ({ value, label, note, children }: { value: string; label: string;
 const Growth: Page = () => (
   <Slide
     title="The code grew 8×. By November, bugs per line had fallen 9×."
-    lead="From September to November we added half a million lines, and the rate of new bug reports fell month after month."
-    source="git history of opentide and language-server (no vendored or generated code), issues labelled bug, per month; December: the 1st to the 5th"
+    lead="Eight times the code by 5 December, and each month to November fewer new bug reports per line. In December the rate rose again, to 1.9."
+    source="git history of opentide and language-server (no vendored or generated code), issues labelled bug, per month; December: the 1st to the 22nd"
     gap={28}
   >
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 112 }}>
-      <Trend value="8×" label="more code" note="92k → 731k lines, September to 5 December 2026">
+      <Trend value="8×" label="more code" note="92k → 731k lines, September to 5 December 2026. By 22 December, 1.29 million.">
         <Columns height={252}>
-          <Column label="Sep" value="92k" height={19.1} />
-          <Column label="Oct" value="216k" height={44.9} />
-          <Column label="Nov" value="583k" height={121.3} />
-          <Column label="5 Dec" value="731k" height={152} />
+          <Column label="Sep" value="92k" height={10.8} />
+          <Column label="Oct" value="216k" height={25.4} />
+          <Column label="Nov" value="583k" height={68.5} />
+          <Column label="5 Dec" value="731k" height={85.9} />
+          <Column label="22 Dec" value="1,293k" height={152} tone="d3" />
         </Columns>
       </Trend>
       <Trend value="9×" label="fewer bugs per line" note="8.7 → 1.0 bugs filed per 10,000 lines, each month, September to November 2026">
@@ -181,17 +185,17 @@ const Growth: Page = () => (
           <Column label="Sep" value="8.7" height={152} tone="foe" />
           <Column label="Oct" value="1.4" height={24.5} tone="foe" />
           <Column label="Nov" value="1.0" height={17.5} tone="foe" />
-          <Column label="1 to 5 Dec" value="0.23" height={4} tone="foe" />
+          <Column label="1 to 22 Dec" value="1.9" height={33.2} tone="foe" />
         </Columns>
-        <At x={440} y={20} w={368} align="right" style={{ color: 'var(--mut)' }}>
-          December, 5 days so far:
+        <At x={360} y={20} w={448} align="right" style={{ color: 'var(--mut)' }}>
+          <b style={{ color: 'var(--ink)' }}>Up in December:</b> 248 reports,
           <br />
-          17 reports, most from our proofs
+          95 of them from our own fuzzing
         </At>
       </Trend>
     </div>
     <p style={{ marginTop: 14, paddingTop: 14, borderTop: '2px solid var(--line)', display: 'flex', alignItems: 'baseline', gap: 20, lineHeight: 1.1 }}>
-      <b style={{ fontSize: 48, letterSpacing: '-0.04em' }}>8 h</b> median time to fix a reported bug
+      <b style={{ fontSize: 48, letterSpacing: '-0.04em' }}>Under 6 h</b> median time from a bug report to its fix, September to 22 December
     </p>
   </Slide>
 );
@@ -721,7 +725,7 @@ const Impossible = ({ name, children }: { name: string; children: string }) => (
 const SafeRust: Page = () => (
   <Slide
     title="As a bonus, memory bugs can't be written"
-    source={<Layer n={1}>opentide/Cargo.toml unsafe_code = forbid, MSRC 2019, Chromium 2020, NSA Software Memory Safety 2022, CISA 2023</Layer>}
+    source={<Layer n={1}>opentide/docs/internal/unsafe.md, MSRC 2019, Chromium 2020, NSA Software Memory Safety 2022, CISA 2023</Layer>}
     mainStyle={{ display: 'grid', gridTemplateColumns: '680px 1fr', gap: 104 }}
   >
     <Rows style={{ ['--row' as string]: '36px' }}>
@@ -731,10 +735,10 @@ const SafeRust: Page = () => (
         size={148}
         label={
           <>
-            lines of <M>unsafe</M> code
+            lines of <M>unsafe</M> code in what we ship
           </>
         }
-        note="Forbidden in every crate."
+        note="The build forbids it. Only our fuzzing engine, never shipped, has any."
       />
     </Rows>
     <div>
@@ -754,14 +758,14 @@ const SafeRust: Page = () => (
   </Slide>
 );
 
-// Rounded to thousands from metrics/code_size.csv (rust_loc, python_loc, total_loc); `total` is total_loc / 1000.
+// Rounded to thousands from the git history, counted as the file's head says; `total` is their sum before rounding.
 const Lines = ({ date, rust, python, total }: { date: string; rust: number; python: number; total: number }) => (
   <div className="num" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', fontSize: 28, lineHeight: '44px' }}>
-    <b style={{ fontSize: 40, lineHeight: 1, letterSpacing: '-0.04em', marginBottom: 14 }}>{total}k</b>
-    <i style={{ width: 116, height: python * 0.52, background: 'var(--data-3)', borderRadius: '8px 8px 0 0', borderBottom: '3px solid #fff' }} />
-    <i style={{ width: 116, height: rust * 0.52, background: 'var(--data-1)' }} />
+    <b style={{ fontSize: 40, lineHeight: 1, letterSpacing: '-0.04em', marginBottom: 14 }}>{total.toLocaleString('en-US')}k</b>
+    <i style={{ width: 116, height: python * 0.36, background: 'var(--data-3)', borderRadius: '8px 8px 0 0', borderBottom: '3px solid #fff' }} />
+    <i style={{ width: 116, height: rust * 0.36, background: 'var(--data-1)' }} />
     <span style={{ width: '100%', borderTop: '3px solid var(--ink)', paddingTop: 10, fontWeight: 600 }}>{date}</span>
-    <span>{rust}k</span>
+    <span>{rust.toLocaleString('en-US')}k</span>
     <span>{python}k</span>
   </div>
 );
@@ -772,7 +776,7 @@ const Swatch = ({ y, color, children }: { y: number; color: string; children: st
   </At>
 );
 const Move: Page = () => (
-  <Slide title="In 17 days, agents rebuilt opentide on one Rust core" source={<Layer n={1}>opentide CHANGELOG.md, crates/CHANGELOG.md, 1.0.0, epic #790, PR #1020</Layer>}>
+  <Slide title="In 18 days, agents rebuilt opentide on one Rust core" source={<Layer n={1}>git history of opentide and language-server, epic #790, PR #1020, 7 to 25 November 2026</Layer>}>
     <div style={{ position: 'absolute', left: 150, right: 0, bottom: 38, height: 660, display: 'flex', alignItems: 'flex-end' }}>
       <Lines date="30 Sep" rust={13} python={79} total={92} />
       <Lines date="15 Oct" rust={13} python={85} total={99} />
@@ -782,6 +786,7 @@ const Move: Page = () => (
       <Lines date="22 Nov" rust={478} python={19} total={497} />
       <Lines date="30 Nov" rust={561} python={21} total={583} />
       <Lines date="5 Dec" rust={708} python={23} total={731} />
+      <Lines date="22 Dec" rust={1262} python={31} total={1293} />
     </div>
     <Swatch y={597} color="var(--data-1)">
       Rust
@@ -789,11 +794,11 @@ const Move: Page = () => (
     <Swatch y={641} color="var(--data-3)">
       Python
     </Swatch>
-    <Arrow points={[[939, 84], [939, 542]]} dashed head={false} width={3} />
-    <At x={300} y={76} w={611} align="right" size={32}>
+    <Arrow points={[[851, 84], [851, 542]]} dashed head={false} width={3} />
+    <At x={212} y={76} w={611} align="right" size={32}>
       13 Nov: the Python engine is removed
       <b className="num" style={{ display: 'block', fontSize: 72, lineHeight: 1.1, letterSpacing: '-0.05em' }}>
-        −202,560 lines
+        −202,921 lines
       </b>
     </At>
   </Slide>
@@ -802,7 +807,7 @@ const Migration: Page = () => (
   <Slide
     title="The move to Rust found and fixed 255 bugs"
     lead="Old and new ran side by side on every command until every difference was explained."
-    source={<Layer n={1}>opentide CHANGELOG.md, crates/CHANGELOG.md, 1.0.0, Fixed, golden suite, tests/golden/</Layer>}
+    source={<Layer n={1}>opentide CHANGELOG.md, crates/CHANGELOG.md, 1.0.0, Fixed, opentide.org/blog/python-to-rust</Layer>}
     mainStyle={{ display: 'grid', gridTemplateColumns: '700px 1fr', gap: 112, alignItems: 'center' }}
   >
     <div>
@@ -812,7 +817,7 @@ const Migration: Page = () => (
       <p style={{ marginTop: 44, fontSize: 40, letterSpacing: '-0.012em' }}>bug fixes shipped in 1.0.0</p>
     </div>
     <Rows style={{ ['--row' as string]: '44px' }}>
-      <Fact label="Behaviour cases, old vs new" value="1,660" />
+      <Fact label="Recorded command runs, old vs new" value="1,809" />
       <Fact label="Tests, before → after" value="778 → 3,937" />
       <Fact label="Lint a workspace, 5.7 s → 0.74 s" value="7.7× faster" />
     </Rows>
@@ -824,9 +829,9 @@ const DividerChecks: Page = () => <Divider title="Layers two to six" lead="Tests
 
 const Coverage: Page = () => (
   <Slide
-    title="Every line runs under a test"
-    lead="Thousands of automated tests run on every change. If a part of the code slips below its coverage floor, the change cannot merge."
-    source={<Layer n={2}>opentide/xtask/coverage.toml, .github/workflows/coverage.yml, pyproject.toml fail_under, crates/**/tests</Layer>}
+    title="Nearly every line runs under a test"
+    lead="Thousands of automated tests run when a change lands. Every night, each part of the code is measured against its coverage floor."
+    source={<Layer n={2}>CI run 51197918955 (22 Dec 2026), nightly run 50706924694 (21 Dec 2026), xtask/coverage.toml, crates/**/*.snap</Layer>}
     mainStyle={{ display: 'grid', gridTemplateColumns: '968px 1fr', gap: 104 }}
   >
     <div>
@@ -842,10 +847,10 @@ const Coverage: Page = () => (
       </p>
     </div>
     <Rows style={{ ['--row' as string]: '25px', alignSelf: 'start' }}>
-      <Stat value="95%+" label="of lines covered by tests" size={168} />
-      <Fact label="Automated tests" value="7,808" />
-      <Fact label="Output snapshots, compared exactly" value="1,967" />
-      <Fact label="Floors, gated on every change, never loosened" value="80–90%" />
+      <Stat value="95.9%" label="of Rust lines run by a test" size={168} />
+      <Fact label="Automated tests" value="18,945" />
+      <Fact label="Output snapshots, compared exactly" value="2,143" />
+      <Fact label="Floor per crate, checked nightly" value="80–90%" />
     </Rows>
   </Slide>
 );
@@ -951,7 +956,7 @@ const Mutant = ({ name, where, children, ...lines }: Change1 & { name: string; w
 const MutationDiffs: Page = () => (
   <Slide
     title="What a planted bug looks like"
-    lead="Three real mutants from last night. Each passed every test, until new tests caught them at 08:51."
+    lead="Three real mutants from the night of 5 December. Each passed every test, until new tests caught them at 08:51."
     source={<Layer n={3}>opentide issue #2707 (nightly run 47460346599, cargo-mutants 27.1.0), killed by tests in PR #2722, excerpts, shortened</Layer>}
     gap={36}
   >
@@ -990,9 +995,9 @@ const MutationDiffs: Page = () => (
   </Slide>
 );
 
-// Last night's 1,709 mutants, one square each, in the order of the labels beside them.
-const NIGHT = [1045, 1045 + 162, 1045 + 162 + 216, 1709];
-const NIGHT_FILL = ['var(--data-1)', 'var(--foe)', 'var(--data-3)', 'var(--data-rest)'];
+// The 1,624 mutants of 21 December's night, one square each, in the order of the labels beside them.
+const NIGHT = [1260, 1260 + 169, 1624];
+const NIGHT_FILL = ['var(--data-1)', 'var(--foe)', 'var(--data-3)'];
 const Band = ({ y, value, children }: { y: number; value: string; children: string }) => (
   <At x={1040} y={y} w={688} size={30} style={{ lineHeight: '48px', display: 'grid', gridTemplateColumns: '130px 1fr', alignItems: 'baseline' }}>
     <b className="num" style={{ fontSize: 40, letterSpacing: '-0.035em' }}>
@@ -1003,38 +1008,35 @@ const Band = ({ y, value, children }: { y: number; value: string; children: stri
 );
 const MutationNight: Page = () => (
   <Slide
-    title="Last night: 1,709 planted bugs"
-    lead="Generated from the previous 24 hours of changes."
-    source={<Layer n={3}>nightly run 47460346599, 2026-12-05, cargo-mutants 27.1.0</Layer>}
+    title="One night, 21 December: 1,624 planted bugs"
+    lead="Planted in the code of the last days. There were 13,425 to try, more than one night holds, so each night is a sample."
+    source={<Layer n={3}>nightly run 50706924694, 21 December 2026, cargo-mutants 27.1.0</Layer>}
   >
     <svg width={990} height={630} viewBox="0 0 990 630" aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0 }}>
-      {Array.from({ length: 1709 }, (_, i) => (
+      {Array.from({ length: 1624 }, (_, i) => (
         <rect key={`${i % 50}-${Math.floor(i / 50)}`} x={(i % 50) * 19.8} y={Math.floor(i / 50) * 18} width={16.5} height={14.5} rx={3} fill={NIGHT_FILL[NIGHT.findIndex((end) => i < end)]} />
       ))}
     </svg>
     <At x={1040} y={-6} w={688}>
-      <Stat value="86.6%" label="of the bugs that ran were caught" size={208} />
+      <Stat value="88.2%" label="of the bugs that ran were caught" size={208} />
     </At>
-    <Band y={326} value="1,045">
+    <Band y={326} value="1,260">
       caught by a test
     </Band>
-    <Band y={382} value="162">
+    <Band y={446} value="169">
       missed
     </Band>
-    <Band y={446} value="216">
+    <Band y={522} value="195">
       rejected by the compiler
-    </Band>
-    <Band y={539} value="286">
-      not reached in time
     </Band>
   </Slide>
 );
 const MorningAfter: Page = () => (
-  <Slide title="By 09:15 the next morning, every blind spot had its new test" source={<Layer n={3}>nightly run 47460346599, 2026-12-05, issues #2700–#2709</Layer>}>
+  <Slide title="By 14:43 the same day, every blind spot was closed" source={<Layer n={3}>nightly run 50706924694, 21 December 2026, issues #4161–#4166, issues labelled mutants to 22 December. Times UTC.</Layer>}>
     <Rows style={{ ['--row' as string]: '34px' }}>
-      <Big value="146">new blind spots, filed as 10 issues</Big>
-      <Big value="8">agents fixing them in parallel</Big>
-      <Big value="10 / 10">issues closed by 09:15</Big>
+      <Big value="166" width={640}>new blind spots, filed as 6 issues at 04:48</Big>
+      <Big value="6 / 6" width={640}>issues closed by 14:43, with a new test or a reason why the bug changes nothing</Big>
+      <Big value="134 / 134" width={640}>issues filed by this layer since 5 December, all closed</Big>
     </Rows>
   </Slide>
 );
@@ -1057,7 +1059,7 @@ const Fuzzing: Page = () => (
   <Slide
     title="Every night, the parsers face hostile input"
     lead="Smart input keeps each query's shape valid, so it gets deep into the parser, then bends the parts that stress it."
-    source={<Layer n={4}>opentide/fuzz/ (20 targets, saved crashes), .github/workflows/engine-fuzz.yml. The inputs are illustrative.</Layer>}
+    source={<Layer n={4}>opentide/crates/opentide-fuzz (48 targets, saved crashes), .github/workflows/engine-fuzz.yml. The inputs are illustrative.</Layer>}
     gap={40}
   >
     <div style={{ position: 'relative' }}>
@@ -1090,20 +1092,20 @@ const Fuzzing: Page = () => (
 const FuzzRace: Page = () => (
   <Slide
     title="We put a known crash back in and let both hunt"
-    source={<Layer n={4}>epic #2759 (the race, measured Dec 2026; the plan), issue #2272, .github/workflows/engine-fuzz.yml</Layer>}
+    source={<Layer n={4}>epic #2759 (the race, measured Dec 2026; closed 7 December), issue #2272, nightly run 50706924694 (21 December 2026)</Layer>}
   >
     <div style={{ display: 'grid', gap: 60 }}>
       <Beam name="Blind random input" note="1.9 million tries, 40 minutes" width={940} value="missed it" tone="foe" />
       <Beam name="Smart query generator" note="a 60-line prototype" width={6} value="4 seconds" />
     </div>
     <div style={{ display: 'grid', gridTemplateColumns: '340px 500px 1fr', gap: 64, marginTop: 112 }}>
-      <Stat value="20" label="fuzz targets" size={148} style={{ borderTop: '3px solid var(--ink)', paddingTop: 36 }} />
-      <Stat value={<span style={{ whiteSpace: 'nowrap' }}>10 min</span>} label="each, nightly" size={148} style={{ borderTop: '3px solid var(--ink)', paddingTop: 36 }} />
+      <Stat value="48" label="fuzz targets" size={148} style={{ borderTop: '3px solid var(--ink)', paddingTop: 36 }} />
+      <Stat value="57M" label="inputs in one night" note="10 to 30 minutes a target" size={148} style={{ borderTop: '3px solid var(--ink)', paddingTop: 36 }} />
       <div style={{ borderTop: '3px solid var(--ink)', paddingTop: 36 }}>
         <p className="slide-sub" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          Next, epic #2759 <Status>Planned</Status>
+          Since 7 December <Status tone="full">Shipped</Status>
         </p>
-        <p style={{ marginTop: 24, lineHeight: 1.4 }}>Smart generators for every language, 42 targets, and the changed code fuzzed before merge.</p>
+        <p style={{ marginTop: 24, lineHeight: 1.4 }}>Smart generators for 12 query languages, and targets for the command line, the connectors, the editor and MCP.</p>
       </div>
     </div>
   </Slide>
@@ -1128,22 +1130,22 @@ const Budgets: Page = () => (
     source={<Layer n={5}>opentide/tests/bench/ (instructions.toml), ADR 0014. KQL, full analysis of its test queries. The two changes are illustrative.</Layer>}
   >
     <Cost y={0} of={1} tone="d3">
-      Budget: <b className="num">12,749,756</b> CPU instructions
+      Budget: <b className="num">11,973,253</b> CPU instructions
     </Cost>
-    <Cost y={140} of={1.01} verdict={<Status tone="full">Merges</Status>}>
-      A change that costs <b>1% more</b>
+    <Cost y={140} of={1.005} verdict={<Status tone="full">Merges</Status>}>
+      A change that costs <b>0.5% more</b>
     </Cost>
     <Cost y={280} of={1.06} tone="foe" verdict={<Status tone="fail">Blocked</Status>}>
       A change that costs <b>6% more</b>
     </Cost>
-    <Arrow points={[[BUDGET * 1.03, 20], [BUDGET * 1.03, 412]]} dashed head={false} />
-    <At x={BUDGET * 1.03 + 18} y={2} size={30}>
-      <b>+3%, the ceiling</b>
+    <Arrow points={[[BUDGET * 1.01, 20], [BUDGET * 1.01, 412]]} dashed head={false} />
+    <At x={BUDGET * 1.01 + 18} y={2} size={30}>
+      <b>+1%, the ceiling</b>
     </At>
     <Panel style={{ position: 'absolute', left: 0, right: 0, top: 462, display: 'grid', gridTemplateColumns: '480px 1fr', gap: 56, alignItems: 'center', padding: '40px 48px' }}>
       <span className="slide-sub">Why count instructions, not seconds</span>
       <span style={{ lineHeight: 1.4 }}>
-        Two runs of the same code never take the same time. They do the same instructions, so a <b>3% slowdown can't hide</b>.
+        Two runs of the same code never take the same time. They do the same instructions, so a <b>1% slowdown can't hide</b>.
       </span>
     </Panel>
   </Slide>
@@ -1152,9 +1154,9 @@ const Ceilings: Page = () => (
   <Slide title="A ceiling on every cost" source={<Layer n={5}>opentide/tests/bench/ (instructions.toml, budgets.toml, sizes.toml, verus.toml, lsp-cold-start.toml), PR #1805, xtask throughput</Layer>}>
     <Table head={['What is counted', 'Ceiling', 'Checked']} cols={['56%', '24%', '20%']} pad={21} size={32}>
       <tr>
-        <td>CPU instructions, 13 languages</td>
+        <td>CPU instructions, 14 languages</td>
         <td>
-          <b>± 3%</b>
+          <b>± 1%</b>
         </td>
         <td>Every change</td>
       </tr>
@@ -1166,7 +1168,7 @@ const Ceilings: Page = () => (
         <td>Every change</td>
       </tr>
       <tr>
-        <td>Proof time, 26 crates</td>
+        <td>Proof time, 28 crates</td>
         <td>
           <b>× 2 max</b>
         </td>
@@ -1236,15 +1238,13 @@ const Faster: Page = () => (
     title="Faster every release, not just once"
     lead="Before Rust and since, nearly every release took time off somewhere."
     gap={36}
-    source={<Layer n={5}>opentide/CHANGELOG.md (0.14.0, 0.14.1, 0.18.0, 0.21.0, 1.0.0, 1.2.0)</Layer>}
+    source={<Layer n={5}>opentide/CHANGELOG.md (0.14.0, 0.14.1, 0.18.0, 0.21.0, 1.0.0, 1.2.0, 1.3.0, 1.4.0)</Layer>}
   >
-    <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', marginBottom: 14, columnGap: 24 }}>
-      <span className="slide-sub">Python, 9 Sep → 25 Nov</span>
-      <span className="slide-sub" style={{ paddingLeft: 14 }}>
-        Rust, 25 Nov → 5 Dec
-      </span>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', marginBottom: 14, columnGap: 20 }}>
+      <span className="slide-sub" style={{ gridColumn: 'span 3' }}>Python, 9 Sep → 25 Nov</span>
+      <span className="slide-sub" style={{ gridColumn: 'span 4' }}>Rust, 25 Nov → 19 Dec</span>
     </div>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', columnGap: 24 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', columnGap: 20 }}>
       <Release version="0.14" date="14 Oct">
         <Gain by="68×" what="Docs, exports">
           1,497 objects
@@ -1271,7 +1271,7 @@ const Faster: Page = () => (
           2.7 s → 0.03 s
         </Gain>
         <Gain by="90×" what="Hover, 30 joins">
-          72 → 0.8 s, debug build
+          72 → 0.8 s
         </Gain>
         <Gain by="41×" what="Crafted names">
           2.06 → 0.05 s
@@ -1291,15 +1291,28 @@ const Faster: Page = () => (
           48 → 29 ms
         </Gain>
       </Release>
+      <Release version="1.3" date="12 Dec" rust>
+        <Gain by="16×" what="3,200 searches">
+          13 → 0.8 s, one rule
+        </Gain>
+        <Gain by="2.3×" what="Lucene regexp">
+          233 → 100 ms
+        </Gain>
+      </Release>
+      <Release version="1.4" date="19 Dec" rust>
+        <Gain by="3×" what="Lucene regexp">
+          0.37 s before
+        </Gain>
+      </Release>
     </div>
   </Slide>
 );
 
-const clock = (hour: number) => 500 + (hour - 1) * 148; // px of an hour
-const ROW = 58;
+const clock = (hour: number) => 500 + (hour - 1) * 82; // px of an hour
+const ROW = 52;
 const Hour = ({ at, children }: { at: number; children: string }) => (
   <>
-    <i style={{ position: 'absolute', left: clock(at), top: 44, width: 2, height: 8 * ROW + 8, background: 'var(--line)' }} />
+    <i style={{ position: 'absolute', left: clock(at), top: 44, width: 2, height: 9 * ROW + 8, background: 'var(--line)' }} />
     <At x={clock(at) - 60} y={0} w={120} align="center" style={{ color: 'var(--mut)' }}>
       <span className="num">{children}</span>
     </At>
@@ -1307,20 +1320,20 @@ const Hour = ({ at, children }: { at: number; children: string }) => (
 );
 const Job = ({ row, name, from, to, tone = '', children }: { row: number; name: string; from: number; to: number; tone?: string; children: string }) => (
   <>
-    <At x={0} y={58 + row * ROW} size={28} style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
+    <At x={0} y={55 + row * ROW} size={28} style={{ fontWeight: 600, letterSpacing: '-0.02em' }}>
       {name}
     </At>
-    <i className={`bar ${tone}`} style={{ position: 'absolute', left: clock(from), top: 56 + row * ROW, width: clock(to) - clock(from), height: 42 }} />
-    <At x={clock(to) + 14} y={60 + row * ROW} style={{ background: 'var(--bg)', padding: '0 6px' }}>
+    <i className={`bar ${tone}`} style={{ position: 'absolute', left: clock(from), top: 56 + row * ROW, width: clock(to) - clock(from), height: 38 }} />
+    <At x={clock(to) + 14} y={58 + row * ROW} style={{ background: 'var(--bg)', padding: '0 6px' }}>
       {children}
     </At>
   </>
 );
 const Nightly: Page = () => (
   <Slide
-    title="While the team sleeps, 99 jobs go hunting"
+    title="While the team sleeps, 105 jobs go hunting"
     lead="The checks too slow for every change run every night, on every operating system. By morning their findings are issues, and agents are fixing them."
-    source={<Layer n={6}>.github/workflows/nightly.yml (from ci.yml, 01:11 UTC), engine-fuzz.yml, coverage.yml, bench.yml, oracle.yml</Layer>}
+    source={<Layer n={6}>nightly run 50706924694 (21 December 2026), .github/workflows/nightly.yml, issues #4161–#4166</Layer>}
     gap={40}
   >
     <Hour at={1}>01:00</Hour>
@@ -1328,35 +1341,41 @@ const Nightly: Page = () => (
     <Hour at={5}>05:00</Hour>
     <Hour at={7}>07:00</Hour>
     <Hour at={9}>09:00</Hour>
-    <Job row={0} name="All tests on macOS and Windows" from={1.2} to={1.9}>
+    <Hour at={11}>11:00</Hour>
+    <Hour at={13}>13:00</Hour>
+    <Hour at={15}>15:00</Hour>
+    <Job row={0} name="All tests on macOS and Windows" from={1.36} to={2.48}>
       Tests
     </Job>
-    <Job row={1} name="Coverage floor of every crate" from={1.2} to={2}>
-      Tests and coverage
+    <Job row={1} name="Coverage floor of every crate" from={1.36} to={2.58}>
+      95.9% of lines
     </Job>
-    <Job row={2} name="Budgets: time, memory, drift" from={1.2} to={1.8}>
+    <Job row={2} name="Budgets: time, memory, drift" from={1.36} to={1.9}>
       Budgets
     </Job>
-    <Job row={3} name="Against the vendors' own parsers" from={1.2} to={2.1}>
-      Same answer as the vendor
+    <Job row={3} name="Against the vendors' own parsers" from={1.36} to={1.42}>
+      Same answer as the vendor, 12 jobs in 4 minutes
     </Job>
-    <Job row={4} name="10,000 editor sessions replayed" from={1.3} to={2}>
+    <Job row={4} name="On real Elastic, Splunk, Graylog" from={1.36} to={1.93}>
+      Rules deployed to servers in containers
+    </Job>
+    <Job row={5} name="10,000 editor sessions replayed" from={1.36} to={2.11}>
       Language server
     </Job>
-    <Job row={5} name="Fuzzing: 20 targets" from={1.3} to={2.6}>
-      Fuzzing, 10 min a target
+    <Job row={6} name="Fuzzing: 48 targets" from={1.36} to={5.86}>
+      57 million inputs
     </Job>
-    <Job row={6} name="Mutation testing, 12 machines" from={1.4} to={3.9}>
-      Mutation testing
+    <Job row={7} name="Mutation testing, 16 machines" from={1.38} to={4.8}>
+      1,624 planted bugs
     </Job>
-    <Job row={7} name="Findings fixed by agents" from={7} to={9.25} tone="hot">
+    <Job row={8} name="Findings fixed by agents" from={4.81} to={14.72} tone="hot">
       {''}
     </Job>
-    <At x={clock(7) - 300} y={60 + 7 * ROW} w={280} align="right" style={{ fontWeight: 600 }}>
-      All closed by 09:15
+    <At x={clock(4.81) + 24} y={58 + 8 * ROW} style={{ fontWeight: 600 }}>
+      All six mutation reports closed by 14:43
     </At>
     <At x={0} y={544} style={{ color: 'var(--mut)' }}>
-      Times UTC, approximate. Last night's run, 5 Dec 2026.
+      Times UTC. The night of 21 December 2026.
     </At>
   </Slide>
 );
@@ -1379,7 +1398,7 @@ const Miss = () => (
 const VerusIdea: Page = () => (
   <Slide
     title="Tests check examples. Proofs check every input."
-    lead="For the core logic we write a mathematical proof next to the code. A checker called Verus re‑proves it on every change, for every possible input."
+    lead="For the core logic we write a mathematical proof next to the code. A checker called Verus re‑proves it whenever that code changes, for every possible input."
     source={<Layer n={7}>opentide/docs/internal/proofs.md, cargo xtask verify, .agents/skills/verus</Layer>}
     gap={44}
   >
@@ -1448,18 +1467,20 @@ const VerusPromise: Page = () => (
       title="crates/opentide-core/src/mask.rs"
       tag="excerpt, comments added"
       size={26}
-      leading={1.68}
+      leading={1.5}
       mark="ensures"
-      code={`pub fn scrub(text: &[u8], secrets: &[&[u8]], mask: &[u8])
-    -> (out: Vec<u8>)
+      code={`#[verus_spec(out =>
     ensures
+        …
         // text that holds no secret comes back unchanged
         !has_occurrence(text@, sv(secrets))
             ==> out@ == text@,
         // no secret is left in what opentide writes
         !made_of_mask(sv(secrets), mask@)
             ==> !has_occurrence(out@, sv(secrets)),
-{ … }`}
+)]
+pub fn scrub(text: &[u8], secrets: &[&[u8]], mask: &[u8])
+    -> Vec<u8> { … }`}
     />
     <Rows style={{ alignSelf: 'start' }}>
       <Row
@@ -1480,8 +1501,8 @@ const VerusPromise: Page = () => (
 const VerusHow: Page = () => (
   <Slide
     title="How Verus checks a proof"
-    lead="This runs on every change in CI, in about three and a half minutes, in parallel with the tests."
-    source={<Layer n={7}>.agents/skills/verus, docs/internal/proofs.md, cargo xtask verify</Layer>}
+    lead="CI runs this whenever proved code changes. All 4,191 functions and lemmas take about three and a half minutes, beside the tests."
+    source={<Layer n={7}>.agents/skills/verus, docs/internal/proofs.md, CI run 51197918955 (22 December 2026)</Layer>}
   >
     <Step x={0} y={205} w={340} h={220} name="Code + contract">
       Rust, with what it promises
@@ -1515,22 +1536,25 @@ const VerusWords: Page = () => (
       title="crates/opentide-core/src/mask.rs"
       tag="excerpt"
       size={24}
-      leading={1.55}
+      leading={1.32}
       inset={36}
       code={`/// Whether \`pat\` occurs in \`s\` at \`i\`.
-fn matches_here(s: &[u8], pat: &[u8], i: usize) -> (r: bool)
+#[verus_spec(r =>
     requires
         i <= s.len(),
     ensures
         r == (pat@.len() <= s@.len() - i
               && s@.subrange(i as int, (i + pat.len()) as int) == pat@),
-{
+)]
+pub(crate) fn matches_here(s: &[u8], pat: &[u8], i: usize) -> bool {
     …
-    while k < pat.len()
+    #[cfg_attr(verus_keep_ghost, verus_spec(
         invariant
+            …
             forall|j: int| 0 <= j < k ==> s@[i as int + j] == pat@[j],
         decreases pat.len() - k,
-    { … }
+    ))]
+    while k < pat.len() { … }
 }`}
     />
     <Rows style={{ alignSelf: 'start', ['--row' as string]: '30px' }}>
@@ -1622,31 +1646,37 @@ const VerusCases: Page = () => (
         <M>check-sat</M>: can every assert hold at once?
       </span>
     </Node>
-    <Arrow points={[[864, 84], [864, 116], [408, 116], [408, 150]]} />
-    <Arrow points={[[864, 84], [864, 116], [1320, 116], [1320, 150]]} />
-    <Case x={0} name="Case 1: seconds > MAX" code="r = Err(TooLong)" promise="r = Ok(x)" why="Data types: Err is never Ok">
-      <At x={0} y={48} w={816} align="center" size={72} style={{ lineHeight: 1 }}>
-        <span className="mono" style={{ fontWeight: 600 }}>
-          Err ≠ Ok
-        </span>
-      </At>
-    </Case>
-    <Case x={912} name="Case 2: seconds ≤ MAX" code="r = Ok(seconds), so x = seconds" promise="x > MAX" why="Arithmetic: no x is in both">
-      <svg width={816} height={178} viewBox="0 0 816 178" aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0 }}>
-        <rect x={0} y={62} width={400} height={36} rx={8} fill="var(--data-1)" />
-        <rect x={416} y={62} width={400} height={36} rx={8} fill="var(--data-3)" />
-        <path d="M0 116 H816 M408 106 V126" stroke="var(--ink)" strokeWidth={3} />
-      </svg>
-      <At x={0} y={20}>
-        <M>x ≤ MAX</M>
-      </At>
-      <At x={616} y={20} w={200} align="right">
-        <M>x {'>'} MAX</M>
-      </At>
-      <At x={308} y={126} w={200} align="center">
-        <M>MAX</M>
-      </At>
-    </Case>
+    <Steps>
+      <Reveal>
+        <Arrow points={[[864, 84], [864, 116], [408, 116], [408, 150]]} />
+        <Case x={0} name="Case 1: seconds > MAX" code="r = Err(TooLong)" promise="r = Ok(x)" why="Data types: Err is never Ok">
+          <At x={0} y={48} w={816} align="center" size={72} style={{ lineHeight: 1 }}>
+            <span className="mono" style={{ fontWeight: 600 }}>
+              Err ≠ Ok
+            </span>
+          </At>
+        </Case>
+      </Reveal>
+      <Reveal>
+        <Arrow points={[[864, 84], [864, 116], [1320, 116], [1320, 150]]} />
+        <Case x={912} name="Case 2: seconds ≤ MAX" code="r = Ok(seconds), so x = seconds" promise="x > MAX" why="Arithmetic: no x is in both">
+          <svg width={816} height={178} viewBox="0 0 816 178" aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0 }}>
+            <rect x={0} y={62} width={400} height={36} rx={8} fill="var(--data-1)" />
+            <rect x={416} y={62} width={400} height={36} rx={8} fill="var(--data-3)" />
+            <path d="M0 116 H816 M408 106 V126" stroke="var(--ink)" strokeWidth={3} />
+          </svg>
+          <At x={0} y={20}>
+            <M>x ≤ MAX</M>
+          </At>
+          <At x={616} y={20} w={200} align="right">
+            <M>x {'>'} MAX</M>
+          </At>
+          <At x={308} y={126} w={200} align="center">
+            <M>MAX</M>
+          </At>
+        </Case>
+      </Reveal>
+    </Steps>
   </Slide>
 );
 const VerusBreak: Page = () => (
@@ -1692,7 +1722,7 @@ const VerusResults: Page = () => (
     title="57 real bugs, found by proving the code"
     lead={
       <>
-        Two days, 26 crates, 97 proved areas. <b style={{ color: 'var(--ink)' }}>42 of the 57</b> surfaced only because a proof refused to go through. Every one is fixed, with a
+        The first two days, 4 and 5 December: 26 crates, 97 proved areas. <b style={{ color: 'var(--ink)' }}>42 of the 57</b> surfaced only because a proof refused to go through. Every one is fixed, with a
         test.
       </>
     }
@@ -1710,11 +1740,19 @@ const Gone = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 
 const VerusImpossible: Page = () => (
   <Slide title="Three examples that are now proved impossible" source={<Layer n={7}>Verus sprint, epics #2587 and #2710 (4–5 Dec 2026), docs/internal/proofs.md</Layer>}>
     <Rows style={{ ['--row' as string]: '76px' }}>
-      <Gone>A failed run could report success to your pipeline.</Gone>
-      <Gone>
-        A rule named <M>..</M> could aim an API call at another tenant's path.
-      </Gone>
-      <Gone>Overlapping secrets could leave part of a password in a log.</Gone>
+      <Steps>
+        <Reveal>
+          <Gone>A failed run could report success to your pipeline.</Gone>
+        </Reveal>
+        <Reveal>
+          <Gone>
+            A rule named <M>..</M> could aim an API call at another tenant's path.
+          </Gone>
+        </Reveal>
+        <Reveal>
+          <Gone>Overlapping secrets could leave part of a password in a log.</Gone>
+        </Reveal>
+      </Steps>
     </Rows>
   </Slide>
 );
@@ -1740,9 +1778,9 @@ const Agents: Page = () => (
       </p>
       <Rows style={{ fontSize: 28, ['--row' as string]: '21px', lineHeight: 1.3 }}>
         <div>Safe Rust, strict lints</div>
-        <div>Tests, coverage, saved crashes</div>
+        <div>Tests, and every saved crash</div>
         <div>Speed and memory budgets</div>
-        <div>Proofs re-checked</div>
+        <div>Proofs of what changed</div>
       </Rows>
     </Panel>
     <Arrow points={[[1360, 260], [1440, 260]]} />
@@ -1750,20 +1788,20 @@ const Agents: Page = () => (
       a person owns every release
     </Step>
     <p style={{ position: 'absolute', left: 0, top: 548, fontSize: 28, lineHeight: 1.4, color: 'var(--mut)' }}>
-      Mutation testing and fuzzing run at night; what they find comes back as an issue.
+      Coverage, mutation testing and fuzzing run at night; what they find comes back as an issue.
     </p>
   </Slide>
 );
 const HouseRule: Page = () => (
   <Slide
-    title="“Never weaken, skip or xfail a test, or loosen a gate.”"
-    lead="House rule R-5"
-    source="opentide/.agents/skills/orchestration, steward, review-checklist, epic #790 (Unified Core)"
+    title="Never “skip, xfail, quarantine or loosen a test to get green”"
+    lead="The first “never” in the skill our agents follow to bring a change to green."
+    source="opentide/.agents/skills/steward, epic #790 (Unified Core), opentide.org/blog/python-to-rust"
     gap={64}
   >
     <Rows style={{ ['--row' as string]: '84px' }}>
-      <Big value="197">
-        <b>changes merged in 6 days</b>
+      <Big value="816">
+        <b>changes merged in 18 days</b>
         <br />
         <span className="mut">the move to one Rust core</span>
       </Big>
@@ -1780,16 +1818,16 @@ const Tile = ({ value, label, layer }: { value: string; label: string; layer: st
   <Stat value={value} label={label} note={layer} size={124} style={{ borderTop: '3px solid var(--ink)', paddingTop: 36, height: 340 }} />
 );
 const Numbers: Page = () => (
-  <Slide title="Seven layers, by the numbers" source="opentide repository, 5 Dec 2026, CHANGELOG.md, nightly run 47460346599, Verus epics #2587, #2710">
+  <Slide title="Seven layers, by the numbers" source="opentide repository and CI, 22 December 2026, nightly run 50706924694 (21 December), Verus epics #2587, #2710">
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', columnGap: 48, rowGap: 32 }}>
-      <Tile value="0" label="lines of unsafe code" layer="Safe Rust" />
-      <Tile value="7,808" label="automated tests on every change" layer="Tests and coverage" />
-      <Tile value="1,047" label="test blind spots found and closed" layer="Mutation testing" />
-      <Tile value="20" label="fuzz targets, every night" layer="Fuzzing" />
-      <Tile value="± 3%" label="CPU instructions allowed per change" layer="Budgets" />
-      <Tile value="99" label="heavy jobs, every night" layer="Nightly heavy checks" />
-      <Tile value="2,047" label="proved guarantees in the code" layer="Formal proof" />
-      <Tile value="57" label="real bugs found by proving" layer="Formal proof" />
+      <Tile value="0" label="lines of unsafe code shipped" layer="Safe Rust" />
+      <Tile value="18,945" label="automated tests" layer="Tests and coverage" />
+      <Tile value="3,122" label="test blind spots found and closed" layer="Mutation testing" />
+      <Tile value="48" label="fuzz targets, every night" layer="Fuzzing" />
+      <Tile value="± 1%" label="CPU instructions allowed per change" layer="Budgets" />
+      <Tile value="105" label="heavy jobs, every night" layer="Nightly heavy checks" />
+      <Tile value="4,191" label="functions and lemmas proved" layer="Formal proof" />
+      <Tile value="57" label="real bugs found in two days of proving" layer="Formal proof" />
     </div>
   </Slide>
 );
@@ -1807,15 +1845,15 @@ export const notes: (string | undefined)[] = [
   `Agents now write most of our code. People ask the obvious question: if a machine writes it that fast, how do you know it's right?
 This talk is the answer, and the answer is in the title: bulletproof by construction. Not because we are careful, and not because anyone reviews every line, but because the build and the development system will not let a wrong change through. Seven layers, stacked so that each catches what the one before it missed, and the numbers that show it works.`,
   // Speed
-  `Start with the pace. In November we merged 1,269 changes, about 42 a day. In the summer it was ten a month.
-That's 55 releases since 9 September, and 1.0 shipped on 25 November.
+  `Start with the pace. In November we merged 1,269 changes, about 42 a day. In July it was ten in the whole month, in August nine. December is faster still: 1,139 by the 22nd, 52 a day.
+That's 59 releases since 9 September. 1.0 shipped on 25 November, 1.4.1 on 19 December.
 Speed is the easy part. Anyone can merge fast. The work is staying right at this pace.`,
   // Growth
-  `This is the chart that matters. The blue bars are the size of the codebase: 92 thousand lines in September, 731 thousand today, eight times more.
+  `This is the chart that matters. The blue bars are the size of the codebase: 92 thousand lines in September, 731 thousand on 5 December, eight times more. The last, lighter bar is 22 December: 1.29 million, fourteen times September.
 The red bars are bugs reported per ten thousand lines each month: 8.7 in September, 1.4 in October, 1.0 in November. Nine times lower.
-More code usually means more bugs. Here the rate falls while the code grows. And when a bug is reported, the median time to a fix is about eight hours.
-The last red bar is December so far: 17 bug reports in five days, 0.23 per ten thousand lines. It is only five days, so read it as a direction, not a result; most of those 17 were found by our own proof work on the 4th, not by users.
-(Method, if asked: lines of Rust and Python in git, excluding vendored and generated code; issues labelled bug opened each month, December counted the same way from the 1st to the 5th.)`,
+Then say it plainly: in December bug reports rose. 248 in 22 days, against 57 in all of November, and the rate went from 1.0 to 1.9 per ten thousand lines. We started looking much harder that month: 95 of the 248 came out of our own fuzzing. It is still under a quarter of September's rate, but it is up, and the title stops at November for that reason.
+When a bug is reported, the median time to a fix is under six hours.
+(Method, if asked: lines of Rust and Python in git, tests included, vendored and generated code left out, at the end of each period; until November with the language-server repository. Bugs: issues of the opentide repository labelled bug, by the month they were opened, over the lines at the end of that month. The fix time is from opened to closed, 416 issues, September to 22 December. The Rust post on opentide.org counts another way, without tests: 13.5 per ten thousand lines in the Python days, 4.6 since 1.0.)`,
   // Seven
   `How we do it. Picture every change falling through seven layers, like water through stacked sieves. The red dots are bugs, each resting on the layer that stopped it. Each layer is designed to catch a different kind of mistake, and each catches what the one above it missed.
 Safe Rust stops whole families of bugs at compile time. Tests run every line. Mutation testing checks that the tests actually test. Fuzzing throws garbage at the code. Budgets stop code that got slower or heavier. The nightly runs the slow, heavy checks. And formal proof covers every possible input of the core logic.
@@ -1848,19 +1886,19 @@ This is the object way, which is how opentide held trees until a design decision
 And because it is plain data, Verus can prove things about it: every child's id is lower than its parent's, so a tree can never loop, and every range stays in bounds.`,
   // SafeRust
   `And a bonus from the same choice of language. Microsoft and Google both found that about seventy percent of their serious security bugs are memory errors.
-Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in every crate, and the build enforces it.
+Rust's compiler refuses to build code with those errors, as long as you stay in its safe subset. We forbid the escape hatch, the unsafe keyword, in everything we ship, and the build enforces it. If asked: one tool has seven documented uses of it, the fuzzing engine, which runs at night and is never shipped.
 We're in good company: the NSA and CISA urge memory-safe languages, and Android, Windows, Linux, AWS and Cloudflare already ship Rust in some of their most sensitive code.`,
   // Move
-  `In November we moved the whole product from Python to one Rust core. 17 days, done largely by agents.
-202 thousand lines of Python deleted in one change. The dashed line is that change, on 13 November.`,
+  `In November we moved the whole product from Python to one Rust core. 18 days, from 7 to 25 November, done largely by agents.
+202 thousand lines deleted in one change, nearly all of them Python. The dashed line is that change, on 13 November. And the code kept growing after 1.0: 1.29 million lines on 22 December, tests included.`,
   // Migration
-  `The way we did it: old and new ran side by side on 1,660 recorded behaviour cases, and every difference had to be explained. Many of those differences were bugs in the old Python.
-The result: 255 bug fixes shipped in 1.0.0, according to the changelog. The test count went from 778 to almost 4,000 during the move, and it's over 7,000 now.`,
+  `The way we did it: old and new ran side by side on 1,809 recorded command runs, and every difference had to be explained. Many of those differences were bugs in the old Python.
+The result: 255 bug fixes shipped in 1.0.0, according to the changelog. The test count went from 778 to almost 4,000 during the move, and it's nearly 19,000 now.`,
   // DividerChecks
   `Now the five layers that run on every change and every night: tests and coverage, mutation testing, fuzzing, budgets and the nightly heavy checks.`,
   // Coverage
-  `Layer two: tests. Over seven thousand automated tests run on every change, plus nearly two thousand snapshots that compare output exactly.
-We aim for 95 percent and more of lines covered. Every part of the code has a floor, 90 percent for the core, and a change that drops below it cannot merge. The floors only ever go up.
+  `Layer two: tests. Nearly nineteen thousand automated tests, 17,326 in Rust and 1,619 in Python, ran when the last change of 22 December landed. Among them are over two thousand snapshots that compare output exactly. While a change is in review, it runs the tests it can affect.
+95.9 percent of the Rust lines run under a test, measured on the night of 21 December. Every crate has a floor, 80 percent, or 88 to 90 for the ones that do the most, checked every night.
 But coverage has a blind spot, which is the next layer.`,
   // MutationIdea
   `Coverage tells you a line ran. It doesn't tell you anything checked the result.
@@ -1868,42 +1906,45 @@ So we test the tests. A tool plants small bugs on purpose: flips a greater-than,
   // MutationFirst
   `True story: on the first run, one planted bug deleted the entire function that hides secrets in shared output, and every command-line test still passed. The first run found 901 blind spots; we wrote 712 new tests and the rest were proven harmless. Scores went from about 81 percent to between 94 and 100.`,
   // MutationDiffs
-  `Here is what a planted bug actually looks like. Three real ones from last night, in code merged the day before.
+  `Here is what a planted bug actually looks like. Three real ones from the night of 5 December, in code merged the day before.
 First: one word. A command ends at a pipe or at the end of the query; the mutant says "and". Second: one character. Delete an exclamation mark, and the check that guards our proof gate is turned inside out. Third: the whole function that runs our proofs, seventy lines, replaced by "yes, everything is proved".
 Each of them built, and every existing test passed. That is a blind spot. By 08:51 an agent had added the tests that catch all three.`,
   // MutationNight
-  `This is last night. Every square is one planted bug, 1,709 of them, generated from the previous 24 hours of changes.
-Blue: caught. Red: missed. 86.6 percent caught. Below them, what the compiler rejected and what the night did not reach in time.`,
+  `This is one night, 21 December. Every square is one planted bug, 1,624 of them, in code changed over the last days. There were 13,425 to try, more than a night holds, so each night is a sample and the next one carries on.
+Blue: caught. Red: missed. Light: rejected by the compiler, so never a bug. Of the ones that ran, 88.2 percent were caught.
+(If asked: 20 of the 1,260 caught were stopped by the time limit, which counts as caught. The rate is 1,260 of 1,429.)`,
   // MorningAfter
-  `The missed ones became 146 new blind spots in 10 issues. Eight agents worked on them in parallel, and all ten issues were closed by 9:15 in the morning.`,
+  `The missed ones became 166 new blind spots in six issues, filed at 4:48 in the morning. All six were closed by 14:43 the same day, each blind spot with a new test or with the reason why that bug changes nothing. (Three of the 169 sit in code the Linux build leaves out.)
+Since this started on 5 December it has filed 134 issues, and by 22 December every one was closed.`,
   // Fuzzing
   `Layer four: fuzzing. A fuzzer feeds the parsers absurd, broken and hostile input, looking for a crash or a hang before an attacker finds one.
 The trick is smart input. Purely random junk is thrown out at the first character, so it never tests anything deep. Each line here keeps the shape of a real query, a real table, a real pipe, a real operator, so the parser takes it seriously. The outlined parts are what the fuzzer bends: nesting twenty levels deep, null bytes, letters that only look like "Admin" (two of them are Cyrillic), a number too big for any type, brackets that never close, a path that climbs out of the folder.`,
   // FuzzRace
   `Does it matter? We put a known crash back in and let both hunt. Blind random input missed it after 1.9 million tries. A 60-line prototype that writes realistic queries found it in four seconds.
-Today 20 targets are fuzzed for ten minutes each, every night, and every crash ever found is replayed by the normal tests on every change. The plan, epic 2759, adds smart generators for every language, 42 targets, and fuzzing of the changed code before merge.`,
+So we rebuilt the whole layer around that idea, and it shipped on 7 December. Today 48 targets are fuzzed every night, for ten to thirty minutes each, and twelve query languages have a smart generator. In the night of 21 December that was 57 million inputs. Every crash ever found is replayed by the normal tests.`,
   // Budgets
   `Layer five: budgets. Slow code is a defect too, so we treat it like one. Every hot path has a budget: how much work it may do.
-We count work the way an accountant counts money. Not in seconds, which change from one run to the next, but in exact CPU instructions and calls for memory, which don't. The same code does exactly the same work, so a 3 percent slowdown cannot hide in the noise.`,
+We count work the way an accountant counts money. Not in seconds, which change from one run to the next, but in exact CPU instructions and calls for memory, which don't. The same code does exactly the same work, so a 1 percent slowdown cannot hide in the noise.`,
   // Ceilings
-  `On every change: instructions within 3 percent for each of 13 languages, memory calls within two, and the time each proof takes. Every night: the time and peak memory of 20 commands, the editor's start-up, and slow creep. At each release: the download size of every file.
+  `On every change: instructions within 1 percent for each of 14 languages, memory calls within two, and the time each proof takes. Every night: the time and peak memory of 20 commands, the editor's start-up, and slow creep. At each release: the download size of every file.
 True story: names crafted to collide made one query take 24 times longer to read, a way to freeze someone's editor. Fixed to 1.02 times, and a test that counts the work keeps it fixed.`,
   // RustStep
   `Budgets stop us getting slower. This is what happened at the same time: we kept getting faster.
 This is the same workspace of 1,100 objects, the old Python against the Rust core: the whole check six times faster in a quarter of the memory, the documentation twenty-three times faster.`,
   // Faster
-  `This is the changelog as a timeline, left to right from October to December. Big gains came before Rust, in Python: documents and exports 68 times faster, start-up from a second to 30 milliseconds, the query checker 69 times faster per query.
-Then Rust, on 25 November, and every language checked faster again: a huge YARA rule ninety times, a crafted query that used to freeze an editor, forty times. And it hasn't stopped. The 1.2 release, two days ago, took more off: odd queries ninety times faster, and typing in a 5,000-rule workspace 40 percent snappier. The point is the row of dates: this happens at every release.
-(If asked: Python figures are the 0.23.0 baseline measured on CI's runner; Rust figures are from the 1.0.0 and 1.2.0 changelog entries. The nested-join hover figure was measured in a debug build.)`,
+  `This is the changelog as a timeline, left to right from October to 19 December. Big gains came before Rust, in Python: documents and exports 68 times faster, start-up from a second to 30 milliseconds, the query checker 69 times faster per query.
+Then Rust, on 25 November, and every language checked faster again: a huge YARA rule ninety times, a crafted query that used to freeze an editor, forty times. And it hasn't stopped. The 1.2 release took more off: odd queries ninety times faster, and typing in a 5,000-rule workspace 40 percent snappier. 1.3 made a rule with thousands of searches sixteen times faster to check, and 1.4 gives up three times sooner on a Lucene expression that is too big to check. The point is the row of dates: this happens at every release.
+(If asked: Python figures are the 0.23.0 baseline measured on CI's runner; Rust figures are from the changelog entries of 1.0.0 to 1.4.0. The nested-join hover figure was measured in a debug build.)`,
   // Nightly
-  `Layer six is the nightly. The checks too slow to run on every change run every night: 99 jobs.
-Every test on macOS and Windows, the coverage floors, the time and memory budgets, comparisons against the vendors' own parsers, ten thousand replayed editor sessions, ten minutes of fuzzing on each of the 20 targets, and mutation testing on twelve machines. Most of the layers you've seen come back here, at full strength.
-By morning, findings are issues, and agents are fixing them before the team has had coffee.`,
+  `Layer six is the nightly. The checks too slow to run on every change run every night. This is 21 December: 105 jobs in four and a half hours.
+Every test on macOS and Windows, the coverage floors, the time and memory budgets, comparisons against the vendors' own parsers, rules deployed to real Elastic, Splunk and Graylog servers, ten thousand replayed editor sessions, fuzzing on 48 targets, and mutation testing on sixteen machines. Most of the layers you've seen come back here, at full strength.
+By morning, findings are issues, and agents are already on them: the six mutation reports of that night were all closed by 14:43.
+(If asked: two of the 105 jobs failed that night. Most nights something fails. That is what the night is for.)`,
   // DividerProof
   `Layer seven is the strongest.`,
   // VerusIdea
   `Tests check examples, chosen points. A bug can sit between them.
-A proof checks every input at once. For the core logic, the code that computes positions, limits, routing and redaction, we write a mathematical proof next to the code, and a checker called Verus re-proves it on every change.
+A proof checks every input at once. For the core logic, the code that computes positions, limits, routing and redaction, we write a mathematical proof next to the code, and a checker called Verus re-proves it whenever that code changes.
 If even one input breaks the rule, the proof won't go through. And proofs cost nothing at run time: they are erased from the program.`,
   // VerusPromise
   `This is what a proof looks like in practice. Everything opentide writes, logs, reports, recordings, passes through one function that hides secrets.
@@ -1911,31 +1952,34 @@ Next to the code is its contract. The ensures clause is the promise: text with n
 The old code replaced secrets one at a time, and two overlapping secrets could leave part of a password in clear. With the proof in place, that bug can't come back: the build would fail.`,
   // VerusHow
   `How does the checking work? We write ordinary Rust plus its contract. Verus turns each promise into logic formulas, and Z3, a solver from Microsoft Research, checks them for all inputs at once. If everything is proved, the proof code is erased and we get a normal Rust build. If not, the build fails and points at the clause that doesn't hold.
-This runs on every change in CI, in about three and a half minutes, in parallel with the tests.`,
+CI runs it whenever a change touches proved code or what it rests on, beside the tests. All of it, 4,191 functions and lemmas in 28 crates, takes about three and a half minutes.`,
   // VerusWords
-  `This is a small real function from the same file. Requires: what the caller must promise. Ensures: what the function promises back. Invariant: something true on every turn of the loop. Decreases: a quantity that shrinks every turn, which proves the loop ends. That last one is how the proofs found thirteen hangs.`,
+  `This is a small real function from the same file, with its contract in an attribute above it. Requires: what the caller must promise. Ensures: what the function promises back. Invariant: something true on every turn of the loop. Decreases: a quantity that shrinks every turn, which proves the loop ends. That last one is how the proofs found thirteen hangs.`,
   // VerusAsk
   `What does Z3 actually compute? On the left is the question Verus sends it, simplified. Three unknowns: seconds, x and the result r. A fact from the type: a u128 holds zero to two to the 128 minus one. The code, written as an equation: r is Err if seconds is above MAX, otherwise Ok of seconds. And the promise, turned around: r is Ok of x, and x is above MAX. Then one command: check-sat. Can all of these be true at once?`,
   // VerusCases
   `Z3 doesn't try inputs. The "if" gives it two cases, and it checks each with a specialised solver, called a theory.
-Case one, seconds above MAX: the code says r is Err, the question says r is Ok. Err is never Ok. That case is closed by the theory of data types.
-Case two, seconds at most MAX: r is Ok of seconds, so x equals seconds. Now look at the number line: x at most MAX, and x above MAX. Two ranges that don't overlap. Closed by arithmetic.
+Click: case one, seconds above MAX: the code says r is Err, the question says r is Ok. Err is never Ok. That case is closed by the theory of data types.
+Click: case two, seconds at most MAX: r is Ok of seconds, so x equals seconds. Now look at the number line: x at most MAX, and x above MAX. Two ranges that don't overlap. Closed by arithmetic.
 Every case closed: Z3 answers "unsat". No input can break the promise.`,
   // VerusBreak
   `Now delete the if. There's one case, and the ranges overlap: anything above MAX and below the u128 limit. Z3 answers "sat" and hands back values from the overlap, MAX plus one. That's the counter-example, a duration of 9,223,372,036,854,775,808 seconds, and Verus fails the build.`,
   // VerusResults
-  `In two days of agent-driven work, 4 and 5 December, we proved 97 areas across 26 crates.
+  `In the first two days of agent-driven work, 4 and 5 December, we proved 97 areas across 26 crates. (It has grown since: 28 crates on 22 December.)
 That work found 57 real bugs. 42 of them were found only because a proof refused to go through. Most were silent wrong answers: a wrong result and no error, the worst kind.`,
   // VerusImpossible
-  `Three examples that are now proved impossible: a failed run reporting success; a rule id of dot-dot aiming an API call at another tenant's path; and overlapping secrets leaving part of a password in a log.`,
+  `Three examples that are now proved impossible, one at a time.
+Click: a failed run reporting success.
+Click: a rule id of dot-dot aiming an API call at another tenant's path.
+Click: overlapping secrets leaving part of a password in a log.`,
   // Agents
-  `Where do agents fit? A builder agent writes the change and its tests. A second, skeptic agent that didn't write it tries to break it. Then the gates every pull request must pass: safe Rust and the lints, the tests with their coverage floors and every saved crash, the speed and memory budgets, and the proofs. Mutation testing and fuzzing are too slow for that; they run at night, and what they find comes back as an issue for the next agent. A person owns every release.`,
+  `Where do agents fit? A builder agent writes the change and its tests. A second, skeptic agent that didn't write it tries to break it. Then the gates every pull request must pass: safe Rust and the lints, the tests with every saved crash, the speed and memory budgets, and the proofs of what changed. Coverage, mutation testing and fuzzing are too slow for that; they run at night, and what they find comes back as an issue for the next agent. A person owns every release.`,
   // HouseRule
-  `During the move to Rust, skeptic agents raised 136 problems, and 126 were fixed before merge.
-And one rule no agent may break: never weaken, skip or loosen a test or a gate. The layers only get tighter.`,
+  `One rule no agent may break, word for word from the skill they follow: never skip, xfail, quarantine or loosen a test to get green. The layers only get tighter.
+The move to Rust was 816 changes in 18 days. During it, skeptic agents raised 136 problems, and 126 were fixed before merge.`,
   // Numbers
   `The whole story on one page.
-Zero lines of unsafe code. Over 7,800 automated tests. More than a thousand test blind spots found and closed. Twenty parsers and surfaces fuzzed every night. A budget that allows a change to cost at most 3 percent more CPU instructions. 99 nightly jobs. Over two thousand guarantees proved for every input. 57 real bugs found by proving.`,
+Zero lines of unsafe code in what we ship. Nearly 19,000 automated tests. More than three thousand test blind spots found and closed: 901 in the first run, 2,221 in the nights since. 48 parsers and surfaces fuzzed every night. A budget that allows a change to cost at most 1 percent more CPU instructions. 105 nightly jobs. Over four thousand functions and lemmas proved for every input. 57 real bugs found in the first two days of proving.`,
   // End
   `Agents write the code. The build keeps it right: seven layers that a change has to pass, whoever wrote it.
 That's what we mean by correct by construction, and it's how we grow fast and get more reliable at the same time. On screen, the threats from the first slide are caught. Thank you.`,

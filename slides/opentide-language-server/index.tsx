@@ -1,12 +1,12 @@
-import { type DesignSystem, type Page, type SlideMeta, useIsActivePage } from '@open-slide/core';
+import { type DesignSystem, type Page, type SlideMeta, Step, Steps, useIsActivePage } from '@open-slide/core';
 import { type CSSProperties, type ReactNode, useLayoutEffect, useState } from 'react';
 import { Arrow, At, Close, Code, Cover, Divider, M, Node, Rows, Slide, Status, Table } from '../../kit';
 
 // How opentide reads a detection query: tokens, a syntax tree, then analyzers. For a mixed, mostly
 // non-engineering audience. Its look is the slide kit in kit/; the rules are in themes/opentide.md.
-// Facts: opentidehq/opentide, branch integration/unified-core (the merged Cargo workspace under
-// crates/, ADR 0004; pure-Rust parsing, ADR 0012 and epic #1219). Tree and error texts are real KQL
-// parser output from there. Pages that answer the pointer have a still state that reads on its own.
+// Facts: opentide 1.4.1 (tag v1.4.1). Trees are that parser's own output; every diagnostic was read
+// from `opentide lsp start` 1.4.1 on the text shown. Pages that answer the pointer have a still state
+// that reads on its own.
 
 export { transition } from '../../kit';
 
@@ -25,12 +25,12 @@ export const design: DesignSystem = {
 // highlights/spec.toml.
 const QUERY = 'DeviceProcessEvents\n| where FileName =~ "lsass.exe"\n| project Timestamp, DeviceName';
 
-type Cap = 'type' | 'operator.pipe' | 'keyword' | 'variable' | 'operator' | 'string' | 'punctuation.delimiter';
+type Cap = 'type' | 'operator.pipe' | 'keyword' | 'property' | 'operator' | 'string' | 'punctuation.delimiter';
 const CAP: Record<Cap, { paint: string; say: string }> = {
   type: { paint: 'xt', say: 'A table: where the rows come from.' },
   'operator.pipe': { paint: 'xp', say: 'A pipe: hand the rows to the next step.' },
   keyword: { paint: 'xk', say: 'An instruction KQL knows: filter, keep columns.' },
-  variable: { paint: 'xc', say: 'A column name. Whether it exists is checked later.' },
+  property: { paint: 'xc', say: 'A column name, checked in a later step.' },
   operator: { paint: 'xo', say: 'A comparison: equal, ignoring case.' },
   string: { paint: 'xs', say: 'A literal value, kept exactly as written.' },
   'punctuation.delimiter': { paint: '', say: 'A separator between two items.' },
@@ -48,7 +48,7 @@ const TOKENS: Tok[] = [...QUERY.matchAll(/"[^"]*"|=~|\||,|\w+/g)].map(({ 0: text
           ? ['COMMA', 'punctuation.delimiter']
           : text === 'where' || text === 'project'
             ? [`${text.toUpperCase()}_KW`, 'keyword']
-            : ['IDENT', start === 0 ? 'type' : 'variable'];
+            : ['IDENT', start === 0 ? 'type' : 'property'];
   return { text, start, end: start + text.length, kind, cap };
 });
 
@@ -195,7 +195,7 @@ const Opening: Page = () => (
       </>
     }
     lead="Inside the language server: a Rust engine that cuts every detection query into tokens, builds a syntax tree, and runs analyzers on it while you type."
-    meta="Deep dive: language server, unified core, Rust"
+    meta="Deep dive: the language server of opentide 1.4.1"
   />
 );
 
@@ -228,7 +228,7 @@ const AsYouType: Page = () => {
   const done = typed >= TYPED.length;
   const text = (from: number, to?: number) => TYPED.slice(from, Math.max(from, Math.min(to ?? typed, typed)));
   return (
-    <Slide title="Every keystroke, checked" source="opentidehq/opentide, crates/opentide-kql/src/schema.rs, kql_unknown_column" mainStyle={{ display: 'grid', gridTemplateColumns: '500px 1fr', gap: 84 }}>
+    <Slide title="Every keystroke, checked" source="opentide lsp start, 1.4.1, on this rule; crates/opentide-kql/src/schema.rs" mainStyle={{ display: 'grid', gridTemplateColumns: '500px 1fr', gap: 84 }}>
       <div>
         <p className="slide-lead">Between your editor and your detections sits a small, fast program: the language server.</p>
         <p className="slide-lead" style={{ marginTop: 36 }}>
@@ -236,7 +236,7 @@ const AsYouType: Page = () => {
         </p>
       </div>
       <div style={{ position: 'relative' }}>
-        <Screen title="objects/rules/lsass-process-access.yaml" tag="opentide-lsp" size={34} leading={1.72} style={{ height: 726 }}>
+        <Screen title="objects/rules/lsass-process-access.yaml" tag="opentide lsp start" size={34} leading={1.72} style={{ height: 726 }}>
           <Line n={1}>
             <Key>name</Key> <span className="xs">LSASS process access</span>
           </Line>
@@ -245,7 +245,7 @@ const AsYouType: Page = () => {
           </Line>
           <Line n={3}>
             {'  '}
-            <Key>defender_for_endpoint</Key>
+            <Key>microsoft_defender</Key>
           </Line>
           <Line n={4}>
             {'    '}
@@ -273,7 +273,7 @@ const AsYouType: Page = () => {
           </Line>
           <Line n={7}>
             {'      '}
-            <span className="xp">|</span> <span className="xk">project</span> <span className="xc">Timestamp</span>, <span className="xc">DeviceName</span>
+            <span className="xp">|</span> <span className="xk">project</span> <span className="xc">Timestamp</span>, <span className="xc">DeviceId</span>, <span className="xc">ReportId</span>
           </Line>
         </Screen>
         <Popup style={{ left: 218, top: 520, opacity: done ? 1 : 0, transition: 'opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1)' }}>
@@ -281,7 +281,7 @@ const AsYouType: Page = () => {
           <br />
           'FileNam' is not a column of DeviceProcessEvents
           <br />
-          <span className="t-dim">Near miss of a catalog column:</span> <span className="xc">FileName</span>
+          <span className="t-dim">quick fix</span> Apply suggestion: <span className="xc">FileName</span>
         </Popup>
       </div>
     </Slide>
@@ -295,11 +295,11 @@ const Language = ({ children }: { children: string }) => (
 );
 const Languages: Page = () => (
   <Slide
-    title="Eleven query languages and Tide YAML, one engine"
-    lead="The editor gets diagnostics, hover, completion, semantic tokens and go to definition."
-    source="opentidehq/opentide, epic #1219"
+    title="Twelve query languages and Tide YAML, one engine"
+    lead="The editor gets diagnostics, quick fixes, hover, completion, colours and go to definition."
+    source="opentide lsp --help, 1.4.1; opentide.org/docs/cli/lsp"
   >
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridAutoRows: 152, columnGap: 64, borderTop: '3px solid var(--ink)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gridAutoRows: 122, columnGap: 64, borderTop: '3px solid var(--ink)' }}>
       <Language>KQL</Language>
       <Language>SPL</Language>
       <Language>ES|QL</Language>
@@ -311,7 +311,13 @@ const Languages: Page = () => (
       <Language>YARA</Language>
       <Language>YARA-L</Language>
       <Language>Exabeam</Language>
-      <Language>Tide YAML</Language>
+      <Language>Datadog</Language>
+      <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 64 }}>
+        <span className="slide-sub" style={{ fontSize: 52 }}>
+          Tide YAML
+        </span>
+        <span style={{ color: 'var(--mut)' }}>The threats, objectives and rules around the queries: fields, references, vocabularies</span>
+      </div>
     </div>
   </Slide>
 );
@@ -362,7 +368,7 @@ const Lexer: Page = () => {
     <Slide
       title="One pass, left to right"
       lead="The lexer reads the query once and tags every piece with a kind and its exact position. Spaces and line breaks become tokens too, so no byte is lost. Hover a token."
-      source="crates/opentide-kql/src/{lexer,highlight}.rs, highlights/spec.toml, integration/unified-core"
+      source="opentide-lsp highlight, 1.4.1; crates/opentide-kql/src/lexer.rs, highlights/spec.toml"
       gap={44}
     >
       <Screen title="The query, 83 bytes" size={42} leading={1.75} style={{ position: 'absolute', left: 0, top: 0, width: 960, height: 354 }}>
@@ -421,7 +427,7 @@ const TreeBuild: Page = () => {
   const current = hover ?? 5;
   const node = TREE[current];
   return (
-    <Slide title="Every token finds its parent" source="Real parser output, tokens folded into their nodes: crates/opentide-kql/src/parser, crates/opentide-parse, ADR 0012" mainStyle={{ display: 'grid', gridTemplateColumns: '720px 1fr', gap: 96 }}>
+    <Slide title="Every token finds its parent" source="Parser output of 1.4.1, tokens folded into their nodes: crates/opentide-kql/src/parser, crates/opentide-parse" mainStyle={{ display: 'grid', gridTemplateColumns: '720px 1fr', gap: 96 }}>
       <div>
         <p style={{ fontSize: 34, lineHeight: 1.42, color: 'var(--mut)' }}>
           A hand-written Rust parser follows the KQL grammar and nests each token inside the step it belongs to. Hover a node: the
@@ -465,13 +471,17 @@ const State = ({ state, code, nodes }: { state: ReactNode; code: string; nodes: 
 const Recovery: Page = () => (
   <Slide
     title="Half-typed is still a tree"
-    lead="Most of the time you are mid-sentence. The parser says what it expected, keeps everything else, and the checks never stop."
-    source="Real KQL parser output, both states: crates/opentide-parse, crates/opentide-kql/src/parser"
+    lead="Most of the time you are mid-sentence. The parser says what it expected and keeps everything else, so the engine still knows which table you read."
+    source="KQL parser output of 1.4.1, both states: crates/opentide-parse, crates/opentide-kql/src/parser"
     gap={44}
     mainStyle={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64 }}
   >
-    <State state={<span className="t-bad">incomplete</span>} code={'DeviceProcessEvents\n| where FileName =~ '} nodes={HALF} />
-    <State state={<span className="t-ok">complete</span>} code={'DeviceProcessEvents\n| where FileName =~ "lsass.exe"'} nodes={WHOLE} />
+    <Steps>
+      <State state={<span className="t-bad">incomplete</span>} code={'DeviceProcessEvents\n| where FileName =~ '} nodes={HALF} />
+      <Step>
+        <State state={<span className="t-ok">complete</span>} code={'DeviceProcessEvents\n| where FileName =~ "lsass.exe"'} nodes={WHOLE} />
+      </Step>
+    </Steps>
   </Slide>
 );
 
@@ -482,21 +492,21 @@ const Contract = ({ name, children }: { name: string; children: ReactNode }) => 
   </div>
 );
 const Expected: Page = () => (
-  <Slide title="Each failure names what would fit" source="crates/opentide-parse, ADR 0012 decisions 4 and 5 (#1266, #1267, #1279)">
+  <Slide title="Each failure names what would fit" source="opentide lsp start, 1.4.1; MAX_DEPTH in each language crate; ADR 0012">
     <Code
       size={32}
       leading={1.75}
       title="Kibana KQL: a:1)"
-      mark={'expected "or", "and", or end of input'}
-      code={'before   near ")"\nnow      near ")"; expected "or", "and", or end of input'}
+      mark="expected `or`, `and`, or end of input"
+      code={'tree-sitter   near `)`\nnow           near `)`; expected `or`, `and`, or end of input'}
       style={{ marginBottom: 64 }}
     />
     <Rows style={{ ['--row' as string]: '0' }}>
       <Contract name="Depth with a contract">
-        At least as deep as before, up to 1,000 levels; past that, one TooDeep diagnostic. An or-chain stays one flat node.
+        Each language states its limit: 256 levels in KQL, 1,024 in SPL and EQL. Past it, one error and no stack overflow.
       </Contract>
       <Contract name="Switched only on zero diffs">
-        Old engine against new over every corpus file, its prefixes and mutations: no difference on valid input.
+        Every parser was run against the one it replaced, over each corpus file, its prefixes and mutations: no difference on valid input.
       </Contract>
     </Rows>
   </Slide>
@@ -508,12 +518,12 @@ const DividerAnalyzers: Page = () => (
 );
 
 const ANALYZERS = [
-  { name: 'Syntax', asks: 'Is the query well formed?', code: 'kql_parse_error', error: true, says: 'KQL syntax error' },
-  { name: 'Tables', asks: 'Is the table real, and collected here?', code: 'kql_table_not_declared', error: true, says: "'{table}' is not a table the workspace declares for {platform} in visibility.toml" },
+  { name: 'Syntax', asks: 'Is the query well formed?', code: 'kql_parse_error', error: true, says: 'KQL syntax error: expected an expression' },
+  { name: 'Tables', asks: 'Is the table real, and collected here?', code: 'kql_table_not_declared', error: false, says: "'SigninLogs' is not a table the workspace declares for sentinel in visibility.toml" },
   { name: 'Columns', asks: 'Is every column real at this step?', code: 'kql_unknown_column', error: true, says: "'FileNam' is not a column of DeviceProcessEvents" },
   { name: 'Performance', asks: 'Does the query filter early?', code: 'kql_where_not_first', error: false, says: '`where` is not the first operator after the table reference; filter before later operators' },
-  { name: 'Platform', asks: 'Is this allowed in a detection?', code: 'kql_control_command_unsupported', error: true, says: 'Control commands (.show, .create) are parsed so the engine can reject them.' },
-  { name: 'Tide objects', asks: 'Does the rule point at a real objective?', code: 'invalid_ref', error: true, says: 'The rule names a UUID that no object in the workspace has.' },
+  { name: 'Platform', asks: 'Is this allowed in a detection?', code: 'kql_control_command_unsupported', error: true, says: "KQL control command '.show' is not valid in detections" },
+  { name: 'Tide objects', asks: 'Does the rule point at a real objective?', code: 'invalid_ref', error: true, says: 'Unknown objective or signal reference "11111111-2222-4333-8444-555555555555"' },
 ];
 const Analyzers: Page = () => {
   const [hover, setHover] = useState<number | null>(null);
@@ -523,7 +533,7 @@ const Analyzers: Page = () => {
     <Slide
       title="One tree, many questions"
       lead="Each analyzer asks the same tree one question. Every answer is a named code. Hover one."
-      source="crates/opentide-core/src/lib.rs (codes::ALL, 303 codes), crates/opentide-kql/src/{schema,perf}.rs"
+      source="crates/opentide-core/src/lib.rs (codes::ALL, 429 codes); messages from opentide lsp start, 1.4.1"
       gap={44}
     >
       <Node x={0} y={0} w={388} h={506} kind="main" style={{ justifyContent: 'space-between', padding: '30px 28px' }}>
@@ -566,21 +576,21 @@ const Analyzers: Page = () => {
   );
 };
 
-const Outcome = ({ code, ok, children }: { code: string; ok?: boolean; children: ReactNode }) => (
-  <div style={{ padding: '34px 0' }}>
-    <Status tone={ok ? 'full' : 'fail'}>
+const Outcome = ({ code, tone, children }: { code: string; tone?: 'full' | 'fail'; children: ReactNode }) => (
+  <div style={{ padding: '18px 0' }}>
+    <Status tone={tone}>
       <span className="mono" style={{ fontSize: 26 }}>
         {code}
       </span>
     </Status>
-    <p style={{ marginTop: 18, fontSize: 36, lineHeight: 1.3, letterSpacing: '-0.015em' }}>{children}</p>
+    <p style={{ marginTop: 12, fontSize: 34, lineHeight: 1.3, letterSpacing: '-0.015em' }}>{children}</p>
   </div>
 );
 const Tables: Page = () => (
   <Slide
     title="Checked against what the platform really has"
     lead="Table and column catalogs are compiled into the engine."
-    source="data/catalogs/kql/defender/{tables,columns}.toml, crates/opentide-kql/src/schema.rs, CHANGELOG (943 Azure Monitor tables)"
+    source="data/catalogs/kql/azure-monitor/tables.toml, 1.4.1; opentide.org/docs/usage/configuration"
     mainStyle={{ display: 'grid', gridTemplateColumns: '680px 1fr', gap: 112 }}
   >
     <div>
@@ -589,19 +599,22 @@ const Tables: Page = () => (
         Azure Monitor tables in Sentinel’s catalog alone
       </p>
       <p style={{ marginTop: 56, color: 'var(--mut)', textWrap: 'balance' }}>
-        Under Sentinel an unknown table is a warning, since a workspace may hold custom tables. Under Defender it is an error.
+        An unknown table is a warning here, since a workspace may hold custom tables. Under Defender it is an error.
       </p>
     </div>
     <div>
       <p className="slide-sub" style={{ marginBottom: 24 }}>
-        A table name, three outcomes
+        A table name in a Sentinel rule
       </p>
       <Rows style={{ ['--row' as string]: '0' }}>
-        <Outcome code="ok" ok>
+        <Outcome code="ok" tone="full">
           In the catalog and declared in <M>visibility.toml</M>
         </Outcome>
-        <Outcome code="kql_table_not_declared">In the catalog, but not collected here</Outcome>
-        <Outcome code="kql_unknown_table">Not a table opentide knows</Outcome>
+        <Outcome code="kql_table_not_declared">In the catalog, but not declared here: a warning</Outcome>
+        <Outcome code="kql_table_misspelt" tone="fail">
+          <M>SigninLog</M> for <M>SigninLogs</M>: an error, with the fix
+        </Outcome>
+        <Outcome code="kql_unknown_table">Not a table opentide knows: a warning</Outcome>
       </Rows>
     </div>
   </Slide>
@@ -633,7 +646,7 @@ const Columns: Page = () => {
     <Slide
       title="Within two edits, the closest column is the fix"
       lead="Pick a typo and see the column check work."
-      source="DeviceProcessEvents, 14 of 46 catalog columns: data/catalogs/kql/defender/columns.toml, crates/opentide-kql/src/schema.rs"
+      source="DeviceProcessEvents, 14 of its 41 columns in data/catalogs/kql/defender/columns.toml; messages from opentide lsp start, 1.4.1"
       gap={36}
     >
       <div style={{ display: 'flex', gap: 14 }}>
@@ -671,16 +684,21 @@ const Columns: Page = () => {
           );
         })}
       </div>
-      <Popup style={{ left: 0, bottom: 0, width: 1728, borderRadius: 'var(--slide-r)', padding: '20px 38px', fontSize: 28 }}>
+      <Popup style={{ left: 0, bottom: 0, width: 1728, height: 126, borderRadius: 'var(--slide-r)', padding: '20px 38px', fontSize: 25, lineHeight: 1.72 }}>
         {near ? (
           <>
             <span className="t-err">error</span> <span className="t-bad">kql_unknown_column</span>
-            {'  '}near miss of <span className="xc">{near.column}</span>, offered as the fix
+            <span style={{ float: 'right' }}>
+              <span className="t-dim">quick fix</span> Apply suggestion: <span className="xc">{near.column}</span>
+            </span>
+            <br />'{typo}' is not a column of DeviceProcessEvents
+            {near.edits === 0 && `; KQL names are case-sensitive: did you mean '${near.column}'?`}
           </>
         ) : (
           <>
             <span className="t-warn">no report</span>
-            {'  '}not close to any column, so the engine does not guess
+            <br />
+            Not close to any column, so the engine does not guess
           </>
         )}
       </Popup>
@@ -692,10 +710,10 @@ const Injection: Page = () => (
   <Slide
     title="Queries live inside YAML. So does the engine."
     lead="A rule’s query is a block of text in a YAML file. The engine lifts it out, strips the indent, analyses it, and maps every byte back, so the red line lands on the right character."
-    source="docs/engine/ARCHITECTURE.md (injection table), crates/opentide-tide/src/injection.rs"
+    source="opentide lsp start, 1.4.1; docs/engine/ARCHITECTURE.md (injection table)"
     gap={44}
   >
-    <Screen title="The file" size={28} leading={1.64} style={{ position: 'absolute', left: 0, top: 0, width: 780, height: 452 }}>
+    <Screen title="The file" size={25} leading={1.84} style={{ position: 'absolute', left: 0, top: 0, width: 800, height: 452 }}>
       <Line n={1}>
         <Key>name</Key> <span className="xs">LSASS process access</span>
       </Line>
@@ -704,7 +722,7 @@ const Injection: Page = () => (
       </Line>
       <Line n={3}>
         {'  '}
-        <Key>defender_for_endpoint</Key>
+        <Key>microsoft_defender</Key>
       </Line>
       <Line n={4}>
         {'    '}
@@ -720,38 +738,50 @@ const Injection: Page = () => (
       </Line>
       <Line n={7}>
         {'      '}
-        <span className="xp">|</span> <span className="xk">project</span> <span className="xc">Timestamp</span>, <span className="xc">DeviceName</span>
+        <span className="xp">|</span> <span className="xk">project</span> <span className="xc">Timestamp</span>, <span className="xc">DeviceId</span>, <span className="xc">ReportId</span>
       </Line>
     </Screen>
-    <Screen title="The query: KQL, Defender profile" size={28} leading={1.64} style={{ position: 'absolute', left: 1088, top: 0, width: 640, height: 262 }}>
-      <Query span={[28, 36]} />
-    </Screen>
-    <Arrow points={[[780, 131], [1088, 131]]} />
-    <At x={780} y={82} w={290} align="center" size={26} style={{ fontWeight: 600 }}>
-      Lifted out
-    </At>
-    <Node x={1088} y={296} w={640} h={156}>
-      <small style={{ fontSize: 28 }}>In the query</small>
-      <span className="mono" style={{ fontSize: 40 }}>
-        bytes 28..36
-      </span>
-    </Node>
-    <Arrow points={[[1088, 374], [780, 374]]} />
-    <At x={798} y={325} w={290} align="center" size={26} style={{ fontWeight: 600 }}>
-      Mapped back
-    </At>
-    <Node x={0} y={486} w={780} h={116} kind="now" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px' }}>
-      <small style={{ fontSize: 28 }}>In the file</small>
-      <span className="mono" style={{ fontSize: 40 }}>
-        line 6, col 15
-      </span>
-    </Node>
-    <At x={844} y={486} w={884} size={27} style={{ color: 'var(--mut)', height: 116, display: 'flex', alignItems: 'center' }}>
-      <span style={{ textWrap: 'balance' }}>
-        The same works for SPL in <M>splunk.query</M>, ES|QL and EQL in <M>elastic.query</M>, Falco in <M>sysdig.condition</M>, folded or
-        quoted scalars included.
-      </span>
-    </At>
+    <Steps>
+      <Step>
+        <Arrow points={[[800, 131], [1038, 131]]} />
+        <At x={800} y={82} w={220} align="center" size={26} style={{ fontWeight: 600 }}>
+          Lifted out
+        </At>
+        <Screen title="The query: KQL, Defender profile" size={25} leading={1.84} style={{ position: 'absolute', left: 1038, top: 0, width: 690, height: 262 }}>
+          <span className="xt">DeviceProcessEvents</span>
+          {'\n'}
+          <span className="xp">|</span> <span className="xk">where</span> <span className="xc" style={{ background: LIT, padding: '0.12em 0' }}>FileName</span> <span className="xo">=~</span> <span className="xs">"lsass.exe"</span>
+          {'\n'}
+          <span className="xp">|</span> <span className="xk">project</span> <span className="xc">Timestamp</span>, <span className="xc">DeviceId</span>, <span className="xc">ReportId</span>
+        </Screen>
+      </Step>
+      <Step>
+        <Node x={1038} y={296} w={690} h={156}>
+          <small style={{ fontSize: 28 }}>In the query</small>
+          <span className="mono" style={{ fontSize: 40 }}>
+            bytes 28..36
+          </span>
+        </Node>
+      </Step>
+      <Step>
+        <Arrow points={[[1038, 374], [800, 374]]} />
+        <At x={820} y={325} w={218} align="center" size={26} style={{ fontWeight: 600 }}>
+          Mapped back
+        </At>
+        <Node x={0} y={486} w={800} h={116} kind="now" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px' }}>
+          <small style={{ fontSize: 28 }}>In the file</small>
+          <span className="mono" style={{ fontSize: 40 }}>
+            line 6, col 15
+          </span>
+        </Node>
+        <At x={844} y={486} w={884} size={27} style={{ color: 'var(--mut)', height: 116, display: 'flex', alignItems: 'center' }}>
+          <span style={{ textWrap: 'balance' }}>
+            The same works for SPL in <M>splunk.query</M>, ES|QL and EQL in <M>elastic.query</M>, Falco in <M>sysdig.condition</M>, folded or
+            quoted scalars included.
+          </span>
+        </At>
+      </Step>
+    </Steps>
   </Slide>
 );
 
@@ -785,8 +815,8 @@ const Race = ({ what, times, before, after, of }: { what: string; times: string;
 );
 const Speed: Page = () => (
   <Slide
-    title="Pure Rust, and measured"
-    lead="Every parser moves from a generated tree-sitter grammar to plain Rust. The Kibana KQL (kuery) pilot, tree-sitter against pure Rust:"
+    title="The pilot nearly halved the parse time"
+    lead="In November every parser moved from a generated tree-sitter grammar to plain Rust. Kibana KQL (kuery) went first, and was measured against the old one:"
     source="ADR 0012 §3, epic #1219, kuery pilot c691c409"
     gap={40}
   >
@@ -812,14 +842,14 @@ fn chain(p: &mut Parser<'_>, op: K, kind: K,
 }`;
 const Toolkit: Page = () => (
   <Slide title="One toolkit, no generated C" source="crates/opentide-kuery/src/parser.rs, ADR 0012" mainStyle={{ display: 'grid', gridTemplateColumns: '980px 1fr', gap: 88 }}>
-    <Code lang="rust" size={29} leading={2.12} title="crates/opentide-kuery/src/parser.rs" tag="abridged" mark="m.complete(p, kind.raw());" code={CHAIN} />
+    <Code lang="rust" size={29} leading={2.12} title="crates/opentide-kuery/src/parser.rs" tag="1.4.1, reflowed" mark="m.complete(p, kind.raw());" code={CHAIN} />
     <Rows style={{ alignSelf: 'start', ['--row' as string]: '34px' }}>
       <Point name="Small functions">
         One function turns <M style={{ whiteSpace: 'nowrap' }}>a or b or c</M> into a single node.
       </Point>
       <Point name="One toolkit">logos lexers, rowan lossless trees, hand-written recursive descent and Pratt parsers on opentide-parse.</Point>
       <Point name="Typed trees from ungrammar">
-        A <M>.ungram</M> file per language describes its tree; <M>cargo xtask codegen</M> writes the typed Rust accessors.
+        Nine languages describe their tree in a <M>.ungram</M> file; <M>cargo xtask codegen</M> writes the typed Rust accessors.
       </Point>
     </Rows>
   </Slide>
@@ -842,25 +872,25 @@ const Switched = ({ what, how, state, done }: { what: string; how: string; state
 );
 const Standing: Page = () => (
   <Slide
-    title="Where the switch stands"
-    lead="All eleven languages run on pure Rust, and tree-sitter is deleted. Merged on the integration/unified-core branch, not in a release yet."
-    source="ADR 0012, epic #1219, #1231 (measurements), nightly run 43936053337 on integration/unified-core, 2026-11-16"
+    title="The switch shipped in opentide 1.0.0"
+    lead="Since 25 November every query language runs on a Rust parser. Datadog, the twelfth, was written on the same toolkit from the start."
+    source="CHANGELOG 1.0.0 and 1.2.0; #1231 (measurements; nightly run 43936053337, 2026-11-16)"
     gap={40}
   >
     <Table head={['Part', 'What it runs on', 'State']} cols={['32%', '50%', '18%']} right={[2]} pad={13} size={30}>
-      <Switched what="Kibana KQL, Lucene" how="Hand-written parsers" state="Switched" done />
-      <Switched what="KQL, ES|QL, SPL" how="Hand-written parsers, typed ASTs" state="Switched" done />
-      <Switched what="EQL, CQL, YARA-L" how="Hand-written parsers, typed ASTs" state="Switched" done />
-      <Switched what="Falco, Exabeam" how="Hand-written parsers" state="Switched" done />
-      <Switched what="YARA" how="YARA-X’s own parser and CST" state="Switched" done />
+      <Switched what="Kibana KQL, Lucene" how="Hand-written parsers" state="In 1.0.0" done />
+      <Switched what="KQL, ES|QL, SPL, EQL" how="Hand-written parsers, typed ASTs" state="In 1.0.0" done />
+      <Switched what="CQL, YARA-L, Falco, Exabeam" how="Hand-written parsers, typed ASTs" state="In 1.0.0" done />
+      <Switched what="YARA" how="YARA-X’s own parser and CST" state="In 1.0.0" done />
+      <Switched what="Datadog" how="Hand-written parser, typed AST" state="In 1.2.0" done />
       <Switched what="Browser build" how="−4.5% gzipped, clean build −22%" state="Measured" />
-      <Switched what="Final nightly" how="99 of 99 jobs: fuzz, vendor oracles, 6 platforms" state="Passed" done />
+      <Switched what="Nightly before the merge" how="99 of 99 jobs: fuzz, vendor oracles, 6 platforms" state="Passed" done />
     </Table>
   </Slide>
 );
 
 const Deleted: Page = () => (
-  <Slide title="The final stage deleted tree-sitter" source="#1231, done, 2026-11-16" mainStyle={{ display: 'grid', gridTemplateColumns: '680px 1fr', gap: 112 }}>
+  <Slide title="The final stage deleted tree-sitter" source="#1231, released in opentide 1.0.0; ADR 0012" mainStyle={{ display: 'grid', gridTemplateColumns: '680px 1fr', gap: 112 }}>
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
       <div>
         <div className="slide-number" style={{ fontSize: 240 }}>
@@ -874,7 +904,7 @@ const Deleted: Page = () => (
         </p>
       </div>
       <p style={{ color: 'var(--mut)', textWrap: 'balance' }}>
-        Native builds still compile C through <M>ring</M> (TLS, crypto). That is a separate decision.
+        No C ships in the language server. Its build uses <M>zstd</M> to pack the catalogs, and the command line keeps <M>ring</M> for TLS.
       </p>
     </div>
     <div>
@@ -900,6 +930,41 @@ const Deleted: Page = () => (
   </Slide>
 );
 
+// docs/engine/THROUGHPUT.md, "Corpus, analyze µs/call".
+const Answer = ({ name, us }: { name: string; us: number }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: '208px 1fr', alignItems: 'center' }}>
+    <span style={{ fontWeight: 600 }}>{name}</span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+      <i className="bar" style={{ width: us * 10, height: 44 }} />
+      <b className="num" style={{ fontSize: 30, whiteSpace: 'nowrap' }}>
+        {us.toFixed(1)} µs
+      </b>
+    </span>
+  </div>
+);
+const Today: Page = () => (
+  <Slide
+    title="Every language answers in microseconds"
+    lead="One short query, on one thread: the parse, every check and the colours. Through the editor protocol, a keystroke in a real KQL rule comes back checked in about a millisecond."
+    source="docs/engine/THROUGHPUT.md (2026-11-18; Datadog 2026-11-26). Keystroke: opentide-lsp 1.4.1, median of 15 public rules"
+  >
+    <div style={{ height: 556, display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'repeat(6, 1fr)', gridAutoFlow: 'column', columnGap: 96, borderTop: '3px solid var(--ink)', paddingTop: 20 }}>
+      <Answer name="Datadog" us={8.7} />
+      <Answer name="Falco" us={15.4} />
+      <Answer name="Lucene" us={16.2} />
+      <Answer name="Kibana KQL" us={17.1} />
+      <Answer name="EQL" us={17.9} />
+      <Answer name="CQL" us={25.8} />
+      <Answer name="YARA-L" us={26.4} />
+      <Answer name="ES|QL" us={28.2} />
+      <Answer name="SPL" us={32.4} />
+      <Answer name="KQL" us={38.4} />
+      <Answer name="Exabeam" us={41.6} />
+      <Answer name="YARA" us={47} />
+    </div>
+  </Slide>
+);
+
 const Host = ({ x, name, how, children }: { x: number; name: string; how: string; children: ReactNode }) => {
   const [on, setOn] = useState(false);
   return (
@@ -921,7 +986,7 @@ const Hosts: Page = () => (
   <Slide
     title="One engine, everywhere you write detections"
     lead="One Cargo workspace in the opentide repository, one entry point. The same compiled engine answers in the terminal, the editor, the browser and CI."
-    source="opentidehq/opentide, crates/AGENTS.md (crates and layers), ADR 0004 (language-server merged)"
+    source="crates/opentide-analysis/Cargo.toml, 1.4.1; opentide.org/docs/usage/migration/language-server"
     gap={44}
   >
     <Node x={0} y={0} w={1728} h={290} kind="main" style={{ display: 'grid', gridTemplateColumns: '600px 1fr', gap: 48, alignItems: 'center', padding: '0 44px' }}>
@@ -934,8 +999,9 @@ const Hosts: Page = () => (
       <span className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '18px 20px', fontSize: 26, fontWeight: 400 }}>
         <span>core</span>
         <span>parse</span>
-        <span>syntax</span>
         <span>highlight</span>
+        <span>dataset</span>
+        <span>ecs</span>
         <span>kql</span>
         <span>spl</span>
         <span>esql</span>
@@ -947,23 +1013,23 @@ const Hosts: Page = () => (
         <span>exabeam</span>
         <span>yara</span>
         <span>yaral</span>
-        <span>ecs</span>
-        <span>tide</span>
+        <span>datadog</span>
+        <span>schema</span>
         <span>workspace</span>
         <b>analysis</b>
       </span>
     </Node>
     <Host x={0} name="opentide CLI" how="opentide lsp start">
-      <M>pip install opentide</M> (PyO3, abi3 wheel)
+      <M>pip install opentide</M>: nothing else to install
     </Host>
     <Host x={440} name="Editors" how="opentide-lsp --stdio">
-      VS Code, Neovim, Helix, Zed
+      Neovim, Helix, Zed. In VS Code, the extension
     </Host>
-    <Host x={880} name="Browser" how="opentide-wasm">
-      In a Web Worker, no server at all
+    <Host x={880} name="Browser" how="@opentide/lsp-worker">
+      From npm, in a Web Worker: no server at all
     </Host>
-    <Host x={1320} name="CI and agents" how="opentide-lsp analyze">
-      Takes a file, answers with plain JSON diagnostics
+    <Host x={1320} name="CI and agents" how="opentide validate --json">
+      Agents get it over MCP too, as <M>validate_query</M>
     </Host>
   </Slide>
 );
@@ -992,15 +1058,17 @@ export const meta: SlideMeta = {
 export const notes: (string | undefined)[] = [
   // Cover
   `Fifteen minutes on the part of opentide nobody sees: the language server.
+Everything here is opentide 1.4.1, released on 19 December.
 It is the program that reads every detection query, KQL, SPL, Elastic, Falco, and the YAML around them, and tells you what is wrong before anything runs.
 Three ideas: tokens, a tree, analyzers. Then why it is fast.`,
   // AsYouType
   `Watch the editor. I type a filter and make a typo: FileNam instead of FileName.
-Before I even finish, the line is underlined. Hover it: kql_unknown_column, and the engine offers FileName as the fix.
+Before I even finish, the line is underlined. The code is kql_unknown_column, and the quick fix puts FileName in its place.
 Nothing was sent to Defender. The engine knows the table's columns itself.`,
   // Languages
-  `It does this for eleven query languages, plus the Tide YAML around them, with one engine.
-What you saw was a diagnostic and a hover. The same program gives completion, semantic tokens and go to definition.`,
+  `It does this for twelve query languages, plus the Tide YAML around them, with one engine. Datadog is the latest, added in 1.2.0 with the Datadog platform.
+What you saw was a diagnostic and a quick fix. The same program gives hover, completion, the colours of the query and go to definition.
+Two more are written and planned for the next release: SentinelOne's S1QL and Sigma.`,
   // Pipeline
   `This is the whole story on one slide. Text comes in from the editor. It is cut into tokens. Tokens are grouped into a tree. Analyzers ask questions of that tree. Answers go back to the editor as red lines and hovers.
 Hover a step to dwell on it: the text below follows. The next three chapters zoom into steps two, three and four.`,
@@ -1016,43 +1084,52 @@ The colours you see in your editor come straight from these kinds. Hover any tok
   // TreeBuild
   `The parser follows the KQL grammar. The table goes under TABLE_REF. The filter is a WHERE_OPERATOR, and inside it a comparison: FileName, equals ignoring case, lsass.exe.
 Hover a node: the characters it covers light up in the query on the left. That is how the engine knows FileName is read by the filter, not kept by project.
-This tree is real output of the new KQL parser: hand-written recursive descent in Rust, on a shared toolkit called opentide-parse, building a lossless rowan tree, the same tree library rust-analyzer uses. A .ungram file per language describes the tree's shape, and codegen writes typed accessors from it.
-It replaced the tree-sitter grammars and their generated C. That work is merged on the integration branch; more on its status at the end.`,
+This tree is what the KQL parser of 1.4.1 gives: hand-written recursive descent in Rust, on a shared toolkit called opentide-parse, building a lossless rowan tree, the same tree library rust-analyzer uses. A .ungram file describes the tree's shape, and codegen writes typed accessors from it.
+It replaced a tree-sitter grammar and its generated C in opentide 1.0.0; more on that at the end.`,
   // Recovery
-  `In real life you are always mid-sentence. On the left the value is missing; on the right it has been typed. The parser does not give up: it reports "expected an expression" at that spot and keeps the rest of the tree.
-So the table check and the column check still run while you type. Both states on screen are real parser output.`,
+  `In real life you are always mid-sentence. The value is missing here. The parser does not give up: it reports "expected an expression" at that spot and keeps the rest of the tree.
+So the table is still checked while you type: misspell it and you hear about both. The column check waits for a query that parses.
+Click: the value is typed. The same tree, with a literal where the error was. Both states are real parser output.`,
   // Expected
   `Errors now say what was expected. In Kibana KQL, a:1 followed by a stray parenthesis used to say only "near )"; now it says expected or, and, or end of input.
-Depth has a contract: every language nests at least as deep as its old engine did, up to 1,000 levels, then one TooDeep diagnostic instead of a stack overflow. Long and/or chains are one flat node.
-And no language switches until a differential test, old engine against new, over every corpus file, its prefixes and mutations, shows zero differences on valid input.`,
+Depth has a contract: each language states how deep it goes. In KQL that is 256 levels, and level 257 is one error, "nesting deeper than 256 levels", where a naive parser would overflow the stack. Long and/or chains are one flat node, so they never come near it.
+And no language switched until a differential test, old engine against new, over every corpus file, its prefixes and mutations, showed zero differences on valid input.`,
   // DividerAnalyzers
   `Chapter three: analyzers. Now that the structure is known, we can ask it questions.`,
   // Analyzers
   `One tree, many questions. Is it well formed? Does the table exist on this platform, and do we actually collect it? Is every column real at this point of the pipeline? Does the query filter early, which is a Microsoft best practice? Is it something a detection may contain at all? And for the YAML around it: does the rule point at a real objective?
-Every answer is a named code. 303 of them across all languages. Same codes the opentide CLI reports, with exact ranges.`,
+Every answer is a named code. 429 of them in 1.4.1, across the languages, the platform blocks and the objects. The same codes the opentide CLI reports, with exact ranges; opentide explain says what each one means.`,
   // Catalog
-  `The catalogs are compiled into the engine. Sentinel knows 943 Azure Monitor tables. Your workspace's visibility.toml says which ones you really collect, so a rule on a table you do not ingest is caught before it ships.`,
+  `The catalogs are compiled into the engine. Sentinel knows 943 Azure Monitor tables. Your workspace's visibility.toml says which ones you really collect, so a rule on a table you have not declared gets a warning before it ships. That check starts once you declare a first log source for the platform.
+A near miss is the one that breaks a rule for sure, so it is an error and comes with the right name. A name opentide has never seen is a warning under Sentinel, because the workspace may hold a custom table.`,
   // Columns
-  `Now the column check. Pick a typo. The engine measures how far it is from each documented column. Within two edits, it reports the error and offers the closest column as the fix. Too far, and it does not guess.`,
+  `Now the column check. Pick a typo. The engine measures how far it is from each documented column. Within two edits, it reports the error and offers the closest column as the fix. Try filename: no edits at all, only the case, and the message says so. Hostname is too far from anything, so it does not guess.`,
   // Injection
-  `Detections are YAML files, with the query inside. The engine finds the query by its path, lifts it out, removes the indentation, analyses it as KQL, and maps every byte back.
-The marked word, FileName, is at bytes 28 to 36 in the query, which is line 6 in the file. That is why the red line is in the right place in the YAML.
-Same for SPL, ES|QL, EQL and Falco blocks.`,
+  `Detections are YAML files, with the query inside. The engine finds the query by its path.
+Click: it lifts the query out, removes the indentation and analyses it as KQL, with the Defender tables.
+Click: the marked word, FileName, is at bytes 28 to 36 in the query.
+Click: every byte maps back, so that is line 6, column 15 in the file. That is why the red line is in the right place in the YAML.
+It is the same for SPL, ES|QL, EQL and Falco blocks.`,
   // Speed
-  `The parsers move from generated tree-sitter grammars to plain Rust. The pilot was Kibana KQL, and it was measured.
+  `In November the parsers moved from generated tree-sitter grammars to plain Rust. The pilot was Kibana KQL, and it was measured.
 Parsing the median query: 1.50 microseconds down to 0.77. Analysing it: 10.8 down to 6.2. A 2,000-term OR chain: 10.9 milliseconds down to 2.0, because the chain is now one flat node.
 Speed is a bonus, not the reason. The reasons are no generated C, error messages that say what was expected, and one parser pattern for every language.
 The gate was a differential over 12,475 inputs: zero differences on the 5,884 valid ones, identical verdicts on the broken ones.`,
   // Toolkit
-  `This is real pilot code, abridged: one function turns "a or b or c" into a single node. Every parser is built from small functions like this on the shared opentide-parse toolkit; ungrammar files describe the trees and cargo xtask codegen writes their typed accessors.`,
+  `This is the real code in 1.4.1, with its line breaks moved to fit: one function turns "a or b or c" into a single node. Every parser is built from small functions like this on the shared opentide-parse toolkit; for nine of the languages an ungrammar file describes the tree and cargo xtask codegen writes its typed accessors.`,
   // Status
-  `Where it stands today, the 16th of November. Everything here is merged on the integration/unified-core branch, not released yet.
-Every one of the eleven languages now runs on its own pure-Rust parser: Kibana KQL, Lucene, KQL, ES|QL, SPL, EQL, CQL, YARA-L, Falco and Exabeam on hand-written parsers, and YARA on YARA-X's own parser. Each switched only on zero differences against the old engine on valid input. The full nightly, with fuzzing, the vendor-parser oracles and six platforms, is green.`,
+  `opentide 1.0.0 came out on 25 November, and the switch shipped with it.
+Kibana KQL, Lucene, KQL, ES|QL, SPL, EQL, CQL, YARA-L, Falco and Exabeam run on hand-written parsers, and YARA on YARA-X's own parser. Each switched only on zero differences against the old engine on valid input. The full nightly before the merge, with fuzzing, the vendor-parser oracles and six platforms, was green.
+Datadog came in 1.2.0, the first language that never had a tree-sitter grammar here.`,
   // Deleted
-  `The final stage then deleted tree-sitter: the generated C, the C toolchain for parsing, the browser build's libc shims and the unsafe FFI. The browser module is 4.5 percent smaller gzipped and builds 22 percent faster from clean; analysis speed is unchanged. Native builds still compile some C for TLS and crypto; that is a separate decision.`,
+  `The final stage then deleted tree-sitter: the generated C, the C toolchain for parsing, the browser build's libc shims and the unsafe FFI. The browser module is 4.5 percent smaller gzipped and builds 22 percent faster from clean; analysis speed is unchanged. No C ships in the language server. Building it still runs one C library, zstd, which packs the catalogs, and the command line keeps ring, for TLS, because it talks to tenants.`,
+  // Today
+  `And this is where it stands. For each language, the median time to analyse one short query: the parse, every check and the colours. From 9 microseconds for Datadog to 47 for YARA, on one thread of a small cloud machine.
+A real rule is longer. Typing in one, a public KQL rule of about 3 kilobytes, the answer is back in the editor in about a millisecond, protocol included. You will not see it think.`,
   // Hosts
   `The language server is no longer a separate repository. It merged into opentide with its history: one Cargo workspace, so there is no engine version to pin and keep in step.
-One entry point, opentide-analysis. The same compiled engine runs inside the opentide Python package as opentide lsp start, as a standalone binary for VS Code, Neovim, Helix and Zed, as WebAssembly in a browser tab, and as a plain JSON command for CI and coding agents.
+One entry point, opentide-analysis. The same engine runs inside the opentide package as opentide lsp start, as a standalone binary, opentide-lsp, for Neovim, Helix and Zed, and as WebAssembly in a browser tab. The VS Code extension carries its own copy. In CI, opentide validate reports the same findings, and coding agents get them over MCP.
+If you still run an opentide-lsp from the old repository, its last version is 0.16.1: replace it with opentide's.
 Hover each host if there is a question about one.`,
   // Close
   `The same current as on the cover, with the threats caught.
@@ -1081,6 +1158,7 @@ export default [
   Toolkit,
   Standing,
   Deleted,
+  Today,
   Hosts,
   End,
 ] satisfies Page[];
