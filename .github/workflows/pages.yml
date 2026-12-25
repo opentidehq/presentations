@@ -36,6 +36,8 @@ jobs:
         run: |
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
+      - name: The decks as opentide.org loads them, at embed/
+        run: pnpm build:embed dist/embed
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
