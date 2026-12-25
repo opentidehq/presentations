@@ -1,8 +1,11 @@
+[![opentide presentations: Talks, decks and workshops.](https://raw.githubusercontent.com/opentidehq/.github/main/assets/readme/presentations.svg)](https://opentidehq.github.io/presentations/)
+
 # opentide presentations
 
-Private decks and workshops for [opentide](https://opentide.org), built with [open-slide](https://open-slide.dev)
-(React pages on a 1920×1080 canvas). Every deck shares one theme, `opentide`, and one component kit, [`kit/`](kit/index.tsx):
-the design system of opentide.org in Reflex Blue, yellow and white, with a live current on covers and dividers.
+Decks and workshops about [opentide](https://opentide.org), built with [open-slide](https://open-slide.dev)
+(React pages on a 1920×1080 canvas). They share one theme and one component kit, [`kit/`](kit/index.tsx).
+
+[Watch them in the browser](https://opentidehq.github.io/presentations/) · [Download the PDFs](exports/) · [opentide.org](https://opentide.org)
 
 ## Decks
 
@@ -68,8 +71,3 @@ Actions → Deploy to GitHub Pages → Run workflow). It sets `OPEN_SLIDE_BASE` 
 
 The inspector in `pnpm dev` lets you comment on an element; the `apply-comments` skill turns those comments
 into edits.
-
-## Access
-
-`opentidehq/presentations` is private to the two opentidehq owners. Exports in `exports/` are what we share
-outside; PPTX exports stay out of git.
