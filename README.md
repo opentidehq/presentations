@@ -39,6 +39,19 @@ pnpm dev            # http://localhost:5173 — pick a deck
 Every deck has a player of its own at `/s/<deck-id>/embed`. The share menu of a deck copies that link, or an
 `<iframe>` for a page.
 
+## On opentide.org
+
+[opentide.org/presentations](https://opentide.org/presentations/) shows the decks in the site's own viewer. They are
+still written, presented and exported here, with open-slide. [`embed/`](embed/) builds what the site loads:
+
+- [`embed/decks.ts`](embed/decks.ts) lists the decks the site shows, with their address, title and description. **A deck
+  that is not in the list stays off the site**, and speaker notes are never part of what the site loads.
+- [`embed/player.tsx`](embed/player.tsx) shows a deck with open-slide's own transition layer and steps, so fades, morphs
+  and clicks are the same as here. Buttons, keys and full screen belong to the site.
+- `pnpm build:embed` writes `dist-embed/`: the player, the decks, and `decks.json` with the words of every page.
+
+The Pages workflow publishes it at `/presentations/embed/`. The site copies it within the hour.
+
 ## Make or change a deck
 
 Open the repo in Claude Code (or any agent that reads `AGENTS.md`) and ask for it. The agent guide and skills
@@ -60,6 +73,7 @@ pnpm shots <deck-id>          # 1920×1080 PNG per page in .shots/<deck-id>/ (ne
 pnpm export:pdf <deck-id>     # exports/<deck-id>.pdf (needs pnpm dev)
 pnpm lab                      # opentide 1.4.1 detection repo in .lab/soc, for real CLI output
 pnpm build                    # static site in dist/
+pnpm build:embed              # what opentide.org loads, in dist-embed/
 ```
 
 ## Deploy (GitHub Pages)
