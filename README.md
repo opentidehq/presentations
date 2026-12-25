@@ -71,3 +71,7 @@ Actions → Deploy to GitHub Pages → Run workflow). It sets `OPEN_SLIDE_BASE` 
 
 The inspector in `pnpm dev` lets you comment on an element; the `apply-comments` skill turns those comments
 into edits.
+
+## Licence
+
+[EUPL-1.2](LICENSE). Logos and marks of other projects and events belong to their owners, and the open-slide skills in `.agents/skills/` keep the licence of [open-slide](https://open-slide.dev).
