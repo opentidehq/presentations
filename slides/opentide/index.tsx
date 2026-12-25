@@ -263,7 +263,7 @@ const Layer = ({ y, main, name, role, children }: { y: number; main?: boolean; n
 );
 const SpecStack: Page = () => (
   <Slide title="Spec-driven development for detection engineering" source="specifications/SPECS.md and vocabularies/, opentide docs/internal/adr/0001, opentide 1.4.1">
-    <Layer y={0} name="specifications" role="The spec, normative, CC-BY-4.0">
+    <Layer y={0} name="specifications" role="The spec, normative, EUPL-1.2">
       Ontology: <M>threat::1.1</M>, <M>objective::1.1</M>, <M>rule::1.1</M>
       <br />
       Taxonomy: 33 versioned vocabularies, fixtures, RFCs
@@ -650,12 +650,12 @@ const Ecosystem: Page = () => (
     <Repo x={0} y={0} name="library" job="The content">
       246 threats, 11 objectives, 8 rules
       <br />
-      TLP:CLEAR, CC-BY-SA-4.0
+      TLP:CLEAR, EUPL-1.2
     </Repo>
     <Repo x={600} y={0} name="specifications" job="The contract">
       Normative specs, 33 vocabularies, RFCs
       <br />
-      CC-BY-4.0
+      EUPL-1.2
     </Repo>
     <Repo x={1200} y={0} name="explorer" job="The UI">
       Browse threats, objectives, signals, rules and chains
@@ -1865,7 +1865,7 @@ Humans and CI use the CLI, your own tools use the SDK in Python, Node.js or Rust
 All three run the same validator on the same rule, and get back an exit code, a typed result or a structured issue list. The language server in your editor is that same engine too.
 So an agent never gets a softer answer than your CI does. Next: the repositories around that engine.`,
   `The project is split so that each repository has one job.
-specifications is the contract, under CC-BY-4.0, with 33 vocabularies and an RFC process. library is shared content, 246 threats, 11 objectives and 8 rules at TLP:CLEAR, and explorer is the UI to browse it.
+specifications is the contract, under EUPL-1.2, with 33 vocabularies and an RFC process. library is shared content, 246 threats, 11 objectives and 8 rules at TLP:CLEAR, and explorer is the UI to browse it.
 skills ships 36 agent skills for Claude Code, Cursor, Codex, Copilot and Kiro, opentide.org documents it all, and the engine runs against your own detection repo, which stays yours.
 The language server started as its own repository and is part of opentide since 1.0. The VS Code extension is on the Marketplace. That is what opentide is; now, why we re-released it.`,
   `Chapter three, and the reason for this talk: why we moved the engine from a git submodule to a CLI. Short version: the shape that worked inside one team did not scale to many teams, and it could not serve agents.`,
